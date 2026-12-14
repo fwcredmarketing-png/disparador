@@ -271,6 +271,36 @@ export const media = {
 // ======================================================================
 // Campanhas
 // ======================================================================
+
+// O banco guarda tudo em português; o código usa os nomes dos tipos compartilhados. A troca acontece só aqui.
+type StatusCampanha = 'rascunho' | 'enviando' | 'pausada' | 'concluida' | 'cancelada'
+type StatusEnvio = 'pendente' | 'enviado' | 'falhou' | 'invalido' | 'ignorado'
+
+const CAMPANHA_PT: Record<CampaignStatus, StatusCampanha> = {
+  draft: 'rascunho',
+  running: 'enviando',
+  paused: 'pausada',
+  done: 'concluida',
+  cancelled: 'cancelada'
+}
+const ENVIO_PT: Record<ResultStatus, StatusEnvio> = {
+  pending: 'pendente',
+  sent: 'enviado',
+  failed: 'falhou',
+  invalid: 'invalido',
+  skipped: 'ignorado'
+}
+const inverter = <K extends string, V extends string>(m: Record<K, V>) =>
+  Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k])) as Record<V, K>
+const CAMPANHA_DO_BANCO = inverter(CAMPANHA_PT)
+const ENVIO_DO_BANCO = inverter(ENVIO_PT)
+
+/** Resposta do sinal de vida: pedido vindo de outro computador ou aviso de que a campanha foi assumida. */
+const SINAL: Record<string, '' | 'pause' | 'cancel' | 'lost'> = { pausar: 'pause', cancelar: 'cancel', perdida: 'lost' }
+
+/** Motivo anotado quando a campanha para porque o sistema foi fechado. */
+export const NOTA_FECHADO = 'Pausada porque o sistema foi fechado'
+
 interface CampanhaRow {
   id: string
   nome: string
@@ -282,13 +312,13 @@ interface CampanhaRow {
   intervalo_max: number
   lote_tamanho: number
   lote_pausa: number | string
-  template: CloudTemplate | null
+  template: { nome: string; idioma: string } | null
   formato: CampaignFormat | null
   cartao_titulo: string | null
   cartao_descricao: string | null
   botao_texto?: string | null // coluna da migração 005
   canal?: Channel | null // coluna da migração 005
-  status: CampaignStatus
+  status: StatusCampanha
   observacao: string | null
   executor: string | null
   executor_nome: string | null
@@ -309,6 +339,9 @@ interface ResumoRow extends CampanhaRow {
   sem_sinal: boolean
 }
 
+const toTemplate = (t: CampanhaRow['template']): CloudTemplate | undefined =>
+  t?.nome ? { name: t.nome, language: t.idioma } : undefined
+
 const toSummary = (r: ResumoRow): CampaignSummary => ({
   id: r.id,
   channel: r.canal ?? 'whatsapp',
@@ -320,20 +353,20 @@ const toSummary = (r: ResumoRow): CampaignSummary => ({
   delayMax: r.intervalo_max,
   batchSize: r.lote_tamanho,
   batchPause: Number(r.lote_pausa),
-  template: r.template ?? undefined,
+  template: toTemplate(r.template),
   format: r.formato ?? 'imagem',
   cardTitle: r.cartao_titulo ?? undefined,
   cardDescription: r.cartao_descricao ?? undefined,
   buttonText: r.botao_texto ?? undefined,
-  status: r.status,
+  status: CAMPANHA_DO_BANCO[r.status],
   createdAt: Date.parse(r.criado_em),
   createdBy: r.criado_por ?? undefined,
   startedAt: ts(r.iniciado_em),
   finishedAt: ts(r.finalizado_em),
   note: r.observacao ?? undefined,
-  nextSendAt: r.status === 'running' ? ts(r.proximo_envio_em) : undefined,
-  runningOn: r.status === 'running' ? (r.executor_nome ?? undefined) : undefined,
-  runningHere: r.status === 'running' && r.executor === store.machineId,
+  nextSendAt: r.status === 'enviando' ? ts(r.proximo_envio_em) : undefined,
+  runningOn: r.status === 'enviando' ? (r.executor_nome ?? undefined) : undefined,
+  runningHere: r.status === 'enviando' && r.executor === store.machineId,
   stale: !!r.sem_sinal,
   total: Number(r.total),
   sent: Number(r.enviados),
@@ -367,14 +400,17 @@ export const campaigns = {
     return toSummary(r)
   },
 
-  async row(id: string): Promise<CampanhaRow> {
+  async row(id: string): Promise<Omit<CampanhaRow, 'template'> & { template?: CloudTemplate }> {
     const r = await q<CampanhaRow | null>(db().from('campanhas').select('*').eq('id', id).maybeSingle())
     if (!r) throw new Error('Campanha não encontrada')
-    return r
+    return { ...r, template: toTemplate(r.template) }
   },
 
-  async insert(values: Record<string, unknown>): Promise<string> {
-    const r = await q<{ id: string }>(db().from('campanhas').insert(values).select('id').single())
+  async insert({ template, ...values }: Record<string, unknown> & { template?: CloudTemplate | null }): Promise<string> {
+    const modelo = template?.name ? { nome: template.name, idioma: template.language } : null
+    const r = await q<{ id: string }>(
+      db().from('campanhas').insert({ ...values, template: modelo }).select('id').single()
+    )
     return r.id
   },
 
@@ -396,12 +432,21 @@ export const campaigns = {
     await media.removeFolder(id).catch(() => {})
   },
 
-  /** Próxima campanha do FW Cred esperando para começar (a mais antiga), ignorando as que já falharam aqui. */
-  async nextAutomatic(ignorar: Set<string>): Promise<string | null> {
-    const rows = await q<{ id: string }[]>(
-      db().from('campanhas').select('id').eq('status', 'draft').eq('criado_por', CRIADOR_FWCRED).order('criado_em').limit(20)
+  /**
+   * Próxima campanha do FW Cred esperando para começar (a mais antiga), ignorando as que já falharam aqui.
+   * As pausadas só voltam se o motivo estiver em "retomar" (ex.: o sistema foi fechado), nunca as que alguém pausou.
+   */
+  async nextAutomatic(ignorar: Set<string>, retomar: string[]): Promise<string | null> {
+    const base = () => db().from('campanhas').select('id,criado_em').eq('criado_por', CRIADOR_FWCRED).order('criado_em').limit(20)
+    const [novas, paradas] = await Promise.all([
+      q<{ id: string; criado_em: string }[]>(base().eq('status', CAMPANHA_PT.draft)),
+      q<{ id: string; criado_em: string }[]>(base().eq('status', CAMPANHA_PT.paused).in('observacao', retomar))
+    ])
+    return (
+      [...(paradas ?? []), ...(novas ?? [])]
+        .sort((a, b) => Date.parse(a.criado_em) - Date.parse(b.criado_em))
+        .find((r) => !ignorar.has(r.id))?.id ?? null
     )
-    return (rows ?? []).find((r) => !ignorar.has(r.id))?.id ?? null
   },
 
   /** Anota na campanha por que ela não pôde começar sozinha (aparece na lista de campanhas). */
@@ -417,21 +462,21 @@ export const campaigns = {
   },
 
   /** "Estou vivo". Devolve '' / 'pause' / 'cancel' / 'lost'. */
-  async heartbeat(id: string, nextSendAt?: number): Promise<string> {
+  async heartbeat(id: string, nextSendAt?: number): Promise<'' | 'pause' | 'cancel' | 'lost'> {
     return (
-      (await q<string>(
+      SINAL[await q<string>(
         db().rpc('sinal_campanha', {
           p_id: id,
           p_executor: store.machineId,
           p_proximo: nextSendAt ? new Date(nextSendAt).toISOString() : null
         })
-      )) ?? ''
+      )] ?? ''
     )
   },
 
   /** Pausar/cancelar uma campanha (inclusive rodando em outro computador). */
   async control(id: string, action: 'pause' | 'cancel'): Promise<void> {
-    await q(db().rpc('controlar_campanha', { p_id: id, p_acao: action }))
+    await q(db().rpc('controlar_campanha', { p_id: id, p_acao: action === 'cancel' ? 'cancelar' : 'pausar' }))
   },
 
   async finish(id: string, status: CampaignStatus, note?: string): Promise<void> {
@@ -439,7 +484,7 @@ export const campaigns = {
       db()
         .from('campanhas')
         .update({
-          status,
+          status: CAMPANHA_PT[status],
           observacao: note ?? null,
           finalizado_em: status === 'done' || status === 'cancelled' ? new Date().toISOString() : null,
           executor: null,
@@ -458,15 +503,15 @@ export const campaigns = {
       db()
         .from('campanhas')
         .update({
-          status: 'paused',
-          observacao: 'Pausada porque o sistema foi fechado',
+          status: CAMPANHA_PT.paused,
+          observacao: NOTA_FECHADO,
           executor: null,
           comando: null,
           proximo_envio_em: null,
           sinal_em: null
         })
         .eq('executor', store.machineId)
-        .eq('status', 'running')
+        .eq('status', CAMPANHA_PT.running)
     )
   },
 
@@ -477,7 +522,7 @@ export const campaigns = {
           .from('envios')
           .select('id,contato_id,telefone,nome')
           .eq('campanha_id', id)
-          .eq('status', 'pending')
+          .eq('status', ENVIO_PT.pending)
           .order('id')
           .limit(limit)
       )) ?? []
@@ -492,7 +537,7 @@ export const campaigns = {
       db()
         .from('envios')
         .update({
-          status: v.status,
+          status: ENVIO_PT[v.status],
           erro: v.error ?? null,
           remetente: v.sender || null,
           enviado_por: auth.current.email ?? null,
@@ -503,30 +548,30 @@ export const campaigns = {
   },
 
   async log(id: string, limit = 50): Promise<CampaignResult[]> {
-    const rows = await q<{ nome: string; telefone: string; status: ResultStatus; erro: string | null; feito_em: string | null }[]>(
+    const rows = await q<{ nome: string; telefone: string; status: StatusEnvio; erro: string | null; feito_em: string | null }[]>(
       db()
         .from('envios')
         .select('nome,telefone,status,erro,feito_em')
         .eq('campanha_id', id)
-        .neq('status', 'pending')
+        .neq('status', ENVIO_PT.pending)
         .order('feito_em', { ascending: false })
         .limit(limit)
     )
     return (rows ?? []).map((r) => ({
       name: r.nome,
       phone: r.telefone,
-      status: r.status,
+      status: ENVIO_DO_BANCO[r.status],
       error: r.erro ?? undefined,
       at: ts(r.feito_em)
     }))
   },
 
   async allResults(id: string): Promise<CampaignResult[]> {
-    const rows = await fetchAll<{ nome: string; telefone: string; status: ResultStatus; erro: string | null; feito_em: string | null }>(
+    const rows = await fetchAll<{ nome: string; telefone: string; status: StatusEnvio; erro: string | null; feito_em: string | null }>(
       (a, b) =>
         db().from('envios').select('nome,telefone,status,erro,feito_em').eq('campanha_id', id).order('id').range(a, b)
     )
-    return rows.map((r) => ({ name: r.nome, phone: r.telefone, status: r.status, error: r.erro ?? undefined, at: ts(r.feito_em) }))
+    return rows.map((r) => ({ name: r.nome, phone: r.telefone, status: ENVIO_DO_BANCO[r.status], error: r.erro ?? undefined, at: ts(r.feito_em) }))
   },
 
   /** Alguma campanha da equipe enviando agora (para o painel). */
@@ -535,7 +580,7 @@ export const campaigns = {
       db()
         .from('campanhas_resumo')
         .select('nome,executor_nome')
-        .eq('status', 'running')
+        .eq('status', CAMPANHA_PT.running)
         .eq('sem_sinal', false)
         .limit(1)
     )
@@ -549,7 +594,22 @@ export const campaigns = {
 // ======================================================================
 export const stats = {
   async get(sender?: string): Promise<Omit<Stats, 'runningCampaign' | 'numbers'>> {
-    return q(db().rpc('estatisticas', { p_remetente: sender ?? null, p_tz: timeZone() }))
+    const r = await q<{
+      total_contatos: number
+      descadastrados: number
+      enviados_hoje: number
+      total_enviados: number
+      limite_diario: number
+      historico: { data: string; quantidade: number }[] | null
+    }>(db().rpc('estatisticas', { p_remetente: sender ?? null, p_tz: timeZone() }))
+    return {
+      totalContacts: r.total_contatos,
+      optOuts: r.descadastrados,
+      sentToday: r.enviados_hoje,
+      totalSent: r.total_enviados,
+      dailyLimit: r.limite_diario,
+      history: (r.historico ?? []).map((d) => ({ date: d.data, count: d.quantidade }))
+    }
   },
 
   async sentToday(sender: string): Promise<number> {

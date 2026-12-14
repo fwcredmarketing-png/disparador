@@ -25,7 +25,7 @@ export function setupUpdater(getWin: () => BrowserWindow | null): {
     return { status: () => current, check: async () => set({ state: 'dev' }), install: () => {} }
   }
 
-  // As versões continuam publicadas no GitHub Releases, mas são lidas pela Vercel (ver config.ts)
+  // As versões continuam publicadas no GitHub Releases, mas são lidas pela VPS (ver config.ts)
   autoUpdater.setFeedURL({ provider: 'generic', url: UPDATE_URL })
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true

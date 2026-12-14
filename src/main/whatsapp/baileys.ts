@@ -259,11 +259,14 @@ export class BaileysProvider extends EventEmitter implements WaProvider {
       }
     })
 
-    sock.ev.on('messages.upsert', ({ messages, type }) => {
-      if (type !== 'notify') return
+    // 'notify' = chegou agora; 'append' = chegou com o sistema fechado e o WhatsApp entrega ao reconectar.
+    // Os dois valem: um "SAIR" recebido com o sistema fechado também precisa descadastrar.
+    sock.ev.on('messages.upsert', ({ messages }) => {
       for (const m of messages) {
         if (m.key.fromMe) continue
-        const text = m.message?.conversation ?? m.message?.extendedTextMessage?.text ?? ''
+        // conversas com mensagens temporárias trazem o texto dentro de outro envelope
+        const c = b.normalizeMessageContent(m.message)
+        const text = c?.conversation ?? c?.extendedTextMessage?.text ?? ''
         if (!text) continue
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const k = m.key as any

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, isAuthApiError, type SupabaseClient } from '@supabase/supabase-js'
 import type { AuthState } from '@shared/types'
 import { SUPABASE_KEY, SUPABASE_URL } from './config'
 import { store } from './store'
@@ -13,7 +13,7 @@ export function db(): SupabaseClient {
     client = createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: {
         storage: store.authStorage,
-        storageKey: 'sessao',
+        storageKey: 'sessao-vps', // nome novo: a sessão do banco antigo não vale neste
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false
@@ -25,6 +25,15 @@ export function db(): SupabaseClient {
 
 type ErrLike = { message?: string; code?: string } | null | undefined
 
+/** Erros que o Postgres devolve em inglês. */
+const ERRO_BANCO: Record<string, string> = {
+  '23502': 'Faltou preencher um campo obrigatório',
+  '23503': 'Esse registro está ligado a outro e não pode ser alterado',
+  '23505': 'Já existe um registro com esses dados',
+  '22P02': 'Um dos valores enviados ao banco é inválido',
+  '57014': 'O banco demorou demais para responder. Tente de novo.'
+}
+
 /** Converte erros do banco em mensagens em português. */
 export function dbError(e: ErrLike, fallback = 'Erro ao acessar o banco de dados'): Error {
   if (!e) return new Error(fallback)
@@ -33,6 +42,9 @@ export function dbError(e: ErrLike, fallback = 'Erro ao acessar o banco de dados
     return new Error('Sem permissão para essa ação')
   if (/fetch failed|network|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN/i.test(msg))
     return new Error('Sem conexão com o banco de dados. Verifique a internet.')
+  if (/jwt expired|invalid jwt|JWSError/i.test(msg)) return new Error('Sua sessão terminou. Entre novamente.')
+  const codigo = e.code ? ERRO_BANCO[e.code] : undefined
+  if (codigo) return new Error(codigo)
   return new Error(msg || fallback)
 }
 
@@ -79,6 +91,9 @@ class Auth extends EventEmitter {
     this.set({ state: 'checking' })
     try {
       const { data, error } = await db().auth.getSession()
+      // sessão recusada pelo servidor (não é falta de internet): volta para a tela de login
+      if (error && isAuthApiError(error))
+        return this.set({ state: 'signedOut', error: 'Sua sessão terminou. Entre novamente.' })
       if (error) throw error
       if (!data.session) return this.set({ state: 'signedOut' })
       const a = await this.access()

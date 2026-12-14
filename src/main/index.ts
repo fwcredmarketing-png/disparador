@@ -8,10 +8,11 @@ import { campaigns, contacts, stats, team } from './repo'
 import { getSettings, refreshShared, saveSettings } from './settings'
 import { CampaignEngine } from './campaign'
 import { iniciarCampanhasDoFwCred } from './automatico'
+import { iniciarDescadastros } from './descadastro'
 import { WhatsAppManager } from './whatsapp/manager'
 import { SmsSender } from './sms'
 import { setupUpdater } from './updater'
-import { normalizePhone, normalizeText, parseContactsFile } from './utils'
+import { normalizePhone, parseContactsFile } from './utils'
 import { EXTENSOES_MIDIA, mediaInfo, savePastedImage } from './media'
 import { basename } from 'path'
 import { lerPlanilha, type Tabela } from './planilha'
@@ -78,12 +79,23 @@ function bootstrap(): void {
 
   const send = (channel: string, data?: unknown) => win?.webContents.send(channel, data)
 
+  // Descadastro automático: contato responde "SAIR"
+  iniciarDescadastros(wa, () => send('contacts:changed'))
+
   // ---------- Login ----------
+  let reconectado = false
   auth.on('change', async (s: AuthState) => {
     if (s.state === 'signedIn') {
       // carrega as configurações da equipe e libera campanhas presas deste computador
       await refreshShared().catch(() => {})
       await campaigns.releaseMine().catch(() => {})
+      // Reconecta sozinho os números que já têm sessão salva neste computador (número novo: o QR é gerado quando
+      // a pessoa clica em "Adicionar número"). Só depois do login: as respostas que chegaram com o sistema
+      // fechado são entregues ao reconectar, e aí as palavras de descadastro da equipe já estão carregadas.
+      if (!reconectado) {
+        reconectado = true
+        wa.connectSaved()
+      }
     }
     send('auth:changed', s)
   })
@@ -93,21 +105,6 @@ function bootstrap(): void {
   wa.on('status', (s) => send('wa:status', s))
   engine.on('progress', (c) => send('campaign:progress', c))
   engine.on('sent', () => send('campaign:sent'))
-
-  // Descadastro automático: contato responde "SAIR"
-  wa.on('incoming', async ({ phone, text }: { phone: string; text: string }) => {
-    if (auth.current.state !== 'signedIn') return
-    if (!getSettings().optOutKeywords.includes(normalizeText(text))) return
-    try {
-      if (await contacts.optOutByPhone(phone)) send('contacts:changed')
-    } catch {
-      /* sem conexão com o banco: ignora */
-    }
-  })
-
-  // Reconecta sozinho os números que já têm sessão salva neste computador
-  // (número novo: o QR é gerado quando a pessoa clica em "Adicionar número")
-  wa.connectSaved()
 
   // ---------- IPC ----------
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -9,3 +9,5 @@ Thumbs.db
 auth/
 wa-auth/
 .vercel
+# Segredos do servidor
+*.env

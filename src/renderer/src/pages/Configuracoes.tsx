@@ -309,8 +309,11 @@ function Equipe({ auth }: { auth: AuthState }) {
             </button>
           </div>
           <div className="tip small">
-            A pessoa também precisa de um usuário no Supabase: <b>Authentication → Users → Add user</b> (marque
-            &quot;Auto Confirm User&quot;) com o mesmo e-mail e uma senha.
+            A pessoa também precisa de um usuário e senha no painel do banco (
+            <a href="https://banco.disparador.fwcred.com.br" target="_blank" rel="noreferrer">
+              banco.disparador.fwcred.com.br
+            </a>
+            ): <b>Authentication → Users → Add user</b>, com o mesmo e-mail e &quot;Auto Confirm User&quot; marcado.
           </div>
         </>
       )}

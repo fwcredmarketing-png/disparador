@@ -10,7 +10,7 @@ import type {
 } from '@shared/types'
 import type { SmsSender } from './sms'
 import { ehCelular, INTERVALO_CELULAR } from '@shared/sms'
-import { campaigns as repo, contacts, media, stats } from './repo'
+import { campaigns as repo, contacts, media, NOTA_FECHADO, stats } from './repo'
 import { getSettings } from './settings'
 import { mediaInfo } from './media'
 import { normalizePhone, randomBetween, renderMessage } from './utils'
@@ -279,8 +279,9 @@ export class CampaignEngine extends EventEmitter {
     this.runPromise = this.run(id)
   }
 
-  async pause(id: string): Promise<void> {
+  async pause(id: string, nota?: string): Promise<void> {
     if (this.runningId === id) {
+      if (!this.stop && nota) this.note = nota
       this.stop ??= 'pause'
       return
     }
@@ -307,7 +308,7 @@ export class CampaignEngine extends EventEmitter {
   async shutdown(): Promise<void> {
     const id = this.runningId
     if (!id) return
-    this.note = 'Pausada porque o sistema foi fechado'
+    this.note = NOTA_FECHADO
     this.stop = 'pause'
     await Promise.race([this.runPromise, wait(4000)])
     if (this.runningId === id) await repo.finish(id, 'paused', this.note).catch(() => {})

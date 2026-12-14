@@ -30,9 +30,16 @@ atualização automática pelo GitHub.
   - pausar, continuar e cancelar, com log em tempo real e relatório em CSV.
 - **Campanhas do FW Cred**: quando um lote termina a consulta no FW Cred, ele cria aqui uma campanha pronta
   (marcada como "FW Cred (automático)") com quem tem oferta. O computador logado, com WhatsApp conectado e sem
-  campanha em andamento, começa a enviar sozinho em até 30 segundos (`src/main/automatico.ts`). Os "SAIR" daqui
+  campanha em andamento, começa a enviar sozinho em até 30 segundos, sempre das 8h às 20h (`src/main/automatico.ts`). Se passar do horário ou o
+  sistema for fechado, ela continua sozinha depois; se alguém pausar, fica pausada. Os "SAIR" daqui
   voltam para o opt-out do FW Cred.
-- **Descadastro automático**: quem responder "SAIR" ou "PARAR" deixa de receber (as palavras são configuráveis).
+- **Descadastro automático**: quem responder "SAIR" ou "PARAR" deixa de receber, inclusive em frases como "quero sair,
+  por favor" e em respostas que chegaram com o sistema fechado (as palavras são configuráveis). Na API oficial e no SMS,
+  marque à mão em Contatos.
+- **Separação**: lê uma planilha (Excel ou CSV), aplica os critérios (tempo de empresa, idade, valor) e manda só os
+  aprovados para Contatos, com etiqueta.
+- **SMS**: campanhas por SMS (SMSGo, Zenvia, celular Android ou outro provedor), configuradas em cada computador.
+  Respostas de SMS não voltam para o sistema: quem pedir para sair por SMS precisa ser marcado à mão em Contatos.
 - **Equipe**: login por e-mail e senha; contatos, campanhas e relatórios são compartilhados entre todos os computadores.
   Uma trava garante que cada campanha seja enviada por um computador só; se ele parar de responder, outro pode assumir.
 - **Segurança**: só quem está logado **e** foi liberado na equipe acessa o banco (RLS). A sessão do WhatsApp e o
@@ -46,6 +53,7 @@ Pré-requisitos: [Node.js 22+](https://nodejs.org) e [Git](https://git-scm.com).
 npm install          # instala as dependências (apenas na primeira vez)
 npm run dev          # abre o sistema em modo desenvolvimento, com hot reload
 npm run typecheck    # verifica erros de TypeScript
+npm test             # testa as regras de descadastro, horário e telefone
 npm run dist         # gera o instalador local em dist/ (sem publicar)
 ```
 
@@ -63,6 +71,11 @@ src/
     settings.ts        configurações (equipe no banco + deste computador)
     store.ts           dados deste computador (conexão do WhatsApp, sessão de login)
     campaign.ts        motor de disparo (fila, intervalos, lotes, limites, trava)
+    automatico.ts      campanhas do FW Cred que começam sozinhas (8h às 20h)
+    descadastro.ts     pedidos de saída ("SAIR")
+    planilha.ts        leitura de Excel e CSV
+    separacao.ts       separação de números por critérios
+    sms.ts             envio de SMS por API externa
     updater.ts         atualização automática via GitHub
     utils.ts           telefone, spintax, leitura de CSV
     whatsapp/
@@ -81,16 +94,20 @@ supabase/migrations/ Estrutura do banco (SQL), aplicada uma vez no Supabase
 ## Banco de dados (Supabase)
 
 A estrutura está em [supabase/migrations/](supabase/migrations/). Para mudar o banco no futuro,
-crie um novo arquivo `003_...sql` e rode no **SQL Editor** do Supabase.
+crie um novo arquivo com o próximo número (`007_...sql`) e rode no **SQL Editor** do painel.
+
+O Supabase roda na VPS da FW Cred, em uma instalação só do Disparador. O painel é https://banco.disparador.fwcred.com.br
+(usuário e senha ficam com o administrador). Tabelas, colunas, situações e funções são em português; os menus do painel
+são do próprio Supabase e só existem em inglês. Há backup diário do banco na VPS, guardado por 14 dias.
 
 **Liberar uma pessoa na equipe** (são dois passos):
 
-1. No Supabase: **Authentication → Users → Add user → Create new user**, com o e-mail e uma senha
+1. No painel do banco: **Authentication → Users → Add user → Create new user**, com o e-mail e uma senha
    (marque **Auto Confirm User**).
 2. No sistema, logado como administrador: **Configurações → Equipe → Liberar acesso** com o mesmo e-mail.
 
 Quem tem usuário mas não foi liberado na equipe não consegue ver nada.
-Recomendado: em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up**.
+O cadastro aberto é desligado no servidor: só o administrador cria usuários.
 
 > Em [src/main/config.ts](src/main/config.ts) vai somente a chave **pública** (anon/publishable).
 > **Nunca** coloque no código a senha do banco nem a chave secreta (`service_role` / `sb_secret_...`).
@@ -123,27 +140,17 @@ npm run lancar-versao:minor    # 1.0.1 → 1.1.0 (novidades)
 ```
 
    O comando aumenta a versão, cria a tag `vX.Y.Z` e envia para o GitHub.
-3. Acompanhe a aba **Actions** no GitHub. Em cerca de 5 minutos a Release aparece com o instalador `SistemaDeDisparo-Setup-X.Y.Z.exe`, e o link `/baixar` da Vercel já passa a entregar a versão nova.
-4. **Primeira instalação** em cada computador: abra https://disparador-fwcred.vercel.app/baixar e instale. Depois disso as atualizações são automáticas: o app verifica ao abrir e a cada 30 minutos.
+3. Acompanhe a aba **Actions** no GitHub. Em cerca de 5 minutos a Release aparece com o instalador `SistemaDeDisparo-Setup-X.Y.Z.exe`, e em até 5 minutos o link `/baixar` passa a entregar a versão nova.
+4. **Primeira instalação** em cada computador: abra https://disparador.fwcred.com.br/baixar e instale. Depois disso as atualizações são automáticas: o app verifica ao abrir e a cada 30 minutos.
 
-### Página de download e atualizações (Vercel)
+### Página de download e atualizações
 
-- **Link para instalar:** https://disparador-fwcred.vercel.app/baixar (sempre a versão mais recente)
-- **Página:** https://disparador-fwcred.vercel.app
+- **Link para instalar:** https://disparador.fwcred.com.br/baixar (sempre a versão mais recente)
+- **Página:** https://disparador.fwcred.com.br
 
-A pasta [site/](site/) roda na Vercel (projeto `disparador-fwcred`). Ela entrega o instalador e os
-arquivos de atualização (`/atualizacoes/latest.yml`) lendo o GitHub Releases pela **API do GitHub**.
-O app instalado procura atualizações nesse endereço (`UPDATE_URL` em [src/main/config.ts](src/main/config.ts)).
-
-Novas versões não exigem mexer na Vercel. Só se você alterar a pasta `site/`, publique de novo:
-
-```bash
-cd site
-npx vercel deploy --prod
-```
-
-Opcional: em vercel.com → projeto → **Settings → Environment Variables**, crie `GITHUB_TOKEN` com um token
-do GitHub **somente leitura** para aumentar o limite de consultas à API.
+A página ([site/](site/)) e os instaladores ficam na VPS. A cada 5 minutos ela confere o GitHub Releases, baixa a versão
+nova, confere o arquivo (sha512) e publica. O app instalado procura atualizações nesse endereço (`UPDATE_URL` em
+[src/main/config.ts](src/main/config.ts)). Novas versões não exigem mexer no servidor.
 
 > O Windows pode mostrar "O Windows protegeu o computador" porque o instalador não tem
 > assinatura digital. Clique em **Mais informações → Executar assim mesmo**. Para remover
@@ -169,5 +176,5 @@ e um token pessoal no secret `GH_TOKEN` do workflow).
 - **No Supabase** (compartilhado pela equipe): contatos, campanhas, envios, configurações de envio, equipe e mídias.
 - **Em cada computador** (`%APPDATA%\Sistema de Disparo\`):
   - `local.json`: tipo de conexão, token da API da Meta (criptografado) e sessão de login (criptografada)
-  - `wa-auth\`: sessão do WhatsApp (para desconectar, use "Sair da conta" na tela Conexão)
+  - `wa-sessoes\` (e `wa-auth\`, das versões antigas): sessões do WhatsApp (para desconectar, use "Sair da conta" na tela Conexão)
   - `midias-cache\`: cópia local das mídias das campanhas

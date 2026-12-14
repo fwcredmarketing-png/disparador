@@ -28,9 +28,10 @@ interface LocalData {
   sms: SmsConfig
   conexoes: ConexaoQr[]
   session: Record<string, string>
+  saidasPendentes: string[] // telefones que pediram para sair e ainda não foram gravados no banco
 }
 
-const defaults: Omit<LocalData, 'machineId' | 'conexoes'> = {
+const defaults: Omit<LocalData, 'machineId' | 'conexoes' | 'saidasPendentes'> = {
   provider: 'baileys',
   rotation: 'revezar',
   cloud: { token: '', phoneNumberId: '', apiVersion: 'v21.0' },
@@ -103,7 +104,8 @@ class LocalStore {
       // sem chave salva = nunca configurado: usa o modelo padrão atual (SMSGo)
       sms: raw.sms?.token ? { ...defaults.sms, ...SEM_AUTH_ANTIGO, ...raw.sms } : defaults.sms,
       conexoes,
-      session: raw.session ?? {}
+      session: raw.session ?? {},
+      saidasPendentes: Array.isArray(raw.saidasPendentes) ? raw.saidasPendentes : []
     }
     this.flush()
   }
@@ -184,6 +186,22 @@ class LocalStore {
 
   removeConexao(id: string): void {
     this.data.conexoes = this.data.conexoes.filter((x) => x.id !== id)
+    this.flush()
+  }
+
+  // ---------- Pedidos de saída ("SAIR") esperando para ir ao banco ----------
+  get saidasPendentes(): string[] {
+    return [...this.data.saidasPendentes]
+  }
+
+  adicionarSaida(phone: string): void {
+    if (this.data.saidasPendentes.includes(phone)) return
+    this.data.saidasPendentes.push(phone)
+    this.flush()
+  }
+
+  removerSaida(phone: string): void {
+    this.data.saidasPendentes = this.data.saidasPendentes.filter((p) => p !== phone)
     this.flush()
   }
 

@@ -64,6 +64,41 @@ export const normalizeText = (s: string): string =>
     .trim()
     .toUpperCase()
 
+/** Palavras que acompanham o pedido de saída sem mudar o sentido ("quero sair da lista, por favor"). */
+const ACOMPANHAM = new Set(
+  (
+    'POR FAVOR PF PFV PFVR FAVOR EU QUERO QUERIA GOSTARIA DESEJO PODE PODEM ME DE DA DO DESTA DESSA ESTA ESSA LISTA GRUPO ' +
+    'RECEBER RECEBENDO MANDAR ENVIAR MENSAGEM MENSAGENS MSG MSGS ISSO JA OI OLA BOM BOA DIA TARDE NOITE OBRIGADO OBRIGADA OBG'
+  ).split(' ')
+)
+
+const palavras = (s: string): string[] =>
+  normalizeText(s)
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+
+/**
+ * A resposta é um pedido para sair da lista? Vale a palavra sozinha ("sair", "SAIR!") ou com palavras que não
+ * mudam o sentido ("quero sair da lista por favor"). Frases com outro assunto não contam
+ * ("não quero sair", "quero cancelar meu empréstimo").
+ */
+export function ehPedidoDeSaida(texto: string, palavrasChave: string[]): boolean {
+  const msg = palavras(texto)
+  if (!msg.length) return false
+  const inteira = msg.join(' ')
+  const essencial = msg.filter((p) => !ACOMPANHAM.has(p)).join(' ')
+  return palavrasChave
+    .map((k) => palavras(k).join(' '))
+    .some((k) => !!k && (k === inteira || k === essencial))
+}
+
+/** Horário em que as campanhas automáticas podem enviar (hora deste computador). */
+export const HORA_INICIO = 8
+export const HORA_FIM = 20
+export const dentroDoHorario = (d: Date): boolean => d.getHours() >= HORA_INICIO && d.getHours() < HORA_FIM
+
 /** Lê CSV/TXT simples: "nome;telefone;tags" ou "telefone" por linha. */
 export function parseContactsFile(content: string): { name: string; phone: string; tags: string[] }[] {
   const lines = content.replace(/^﻿/, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
