@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AuthState, UpdaterStatus, WaOverview } from '@shared/types'
 import Scene3D, { type Fx } from './three/Scene3D'
 import { lerFx, salvarFx } from './fx'
@@ -81,22 +81,37 @@ function Shell(props: {
   const { auth, wa, signal, version, upd, fx, setFx } = props
   const [page, setPage] = useState<Page>('dashboard')
   const [scrolled, setScrolled] = useState(false)
+  const [sentPulse, setSentPulse] = useState(false)
+  const contentRef = useRef<HTMLElement>(null)
   const run = useAction()
   const resumo = resumoWa(wa)
   const initial = ((auth.name || auth.email || 'U').trim()[0] || 'U').toUpperCase()
+
+  useEffect(() => {
+    if (signal <= 0) return
+    setSentPulse(true)
+    const t = setTimeout(() => setSentPulse(false), 850)
+    return () => clearTimeout(t)
+  }, [signal])
+
+  const navigate = (next: Page) => {
+    setPage(next)
+    contentRef.current?.scrollTo({ top: 0 })
+    setScrolled(false)
+  }
 
   return (
     <div className="app-shell">
       <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="topbar-left">
-          <button className="brand-lockup" onClick={() => setPage('dashboard')} title="Ir para Visão Geral">
+          <button className="brand-lockup" onClick={() => navigate('dashboard')} title="Ir para Visão Geral">
             <img src={logo} className="brand-mark" alt="Logo" />
             <span className="brand-title">Sistema de Disparo</span>
           </button>
 
           <nav className="topnav">
             {NAV.map((n) => (
-              <button key={n.id} className={page === n.id ? 'active' : ''} onClick={() => setPage(n.id)}>
+              <button key={n.id} className={page === n.id ? 'active' : ''} onClick={() => navigate(n.id)}>
                 {n.label}
               </button>
             ))}
@@ -112,16 +127,16 @@ function Shell(props: {
           )}
 
           <button
-            className={`pill ${resumo.state}`}
-            onClick={() => setPage('conexao')}
+            className={`pill ${resumo.state} ${sentPulse ? 'dispatching' : ''}`}
+            onClick={() => navigate('conexao')}
             title={resumo.detalhe ? `${resumo.label} (${resumo.detalhe})` : resumo.label}
           >
             <span className="dot" />
-            <span>{resumo.label}</span>
+            <span>{sentPulse ? 'Disparo enviado' : resumo.label}</span>
           </button>
 
           <div className="profile-box">
-            <button className="profile-trigger" onClick={() => setPage('config')} title="Conta e configurações">
+            <button className="profile-trigger" onClick={() => navigate('config')} title="Conta e configurações">
               <span className="profile-avatar">{initial}</span>
               <span className="profile-name">{auth.name || auth.email}</span>
             </button>
@@ -136,7 +151,7 @@ function Shell(props: {
         </div>
       </header>
 
-      <main className="content" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}>
+      <main ref={contentRef} className="content" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}>
         {upd.state === 'ready' && (
           <div className="update-banner">
             <span>
@@ -147,12 +162,14 @@ function Shell(props: {
             </button>
           </div>
         )}
-        {page === 'dashboard' && <Dashboard wa={wa} go={setPage} signal={signal} fx={fx} />}
-        {page === 'conexao' && <Conexao wa={wa} />}
-        {page === 'contatos' && <Contatos admin={!!auth.admin} />}
-        {page === 'separacao' && <Separacao go={setPage} />}
-        {page === 'campanhas' && <Campanhas wa={wa} />}
-        {page === 'config' && <Configuracoes upd={upd} version={version} auth={auth} fx={fx} setFx={setFx} />}
+        <div key={page} className="page-stage">
+          {page === 'dashboard' && <Dashboard wa={wa} go={navigate} signal={signal} fx={fx} />}
+          {page === 'conexao' && <Conexao wa={wa} />}
+          {page === 'contatos' && <Contatos admin={!!auth.admin} />}
+          {page === 'separacao' && <Separacao go={navigate} />}
+          {page === 'campanhas' && <Campanhas wa={wa} />}
+          {page === 'config' && <Configuracoes upd={upd} version={version} auth={auth} fx={fx} setFx={setFx} />}
+        </div>
       </main>
     </div>
   )

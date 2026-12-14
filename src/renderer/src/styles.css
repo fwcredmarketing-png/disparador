@@ -88,7 +88,7 @@ button.brand-lockup {
   color: var(--text);
 }
 
-/* ---------- Tela de Login Executiva ---------- */
+/* ---------- Tela de Login Executiva com Vídeo de Fundo ---------- */
 .login-screen {
   position: relative;
   z-index: 2;
@@ -97,7 +97,39 @@ button.brand-lockup {
   flex-direction: column;
 }
 
+.login-video-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #060908;
+}
+
+.login-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.65s ease;
+}
+
+.login-video.ready {
+  opacity: 1;
+}
+
+.login-video-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 52%, rgba(7, 10, 12, 0.64) 0%, rgba(7, 10, 12, 0.38) 48%, rgba(5, 8, 9, 0.78) 100%),
+    linear-gradient(180deg, rgba(5, 8, 9, 0.76) 0%, rgba(5, 8, 9, 0.16) 34%, rgba(5, 8, 9, 0.22) 68%, rgba(5, 8, 9, 0.86) 100%);
+}
+
 .login-topbar {
+  position: relative;
+  z-index: 2;
   height: 64px;
   flex-shrink: 0;
   display: flex;
@@ -107,6 +139,8 @@ button.brand-lockup {
 }
 
 .login-stage {
+  position: relative;
+  z-index: 2;
   flex: 1;
   display: grid;
   place-items: center;
@@ -121,10 +155,41 @@ button.brand-lockup {
   gap: 22px;
   padding: 38px 36px 30px;
   border-radius: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  background: rgba(13, 16, 20, 0.74);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
   animation: fadeIn 0.25s ease;
+}
+
+.login-sound-btn {
+  all: unset;
+  cursor: pointer;
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(13, 16, 20, 0.66);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  -webkit-app-region: no-drag;
+}
+
+.login-sound-btn:hover {
+  background: rgba(20, 24, 30, 0.85);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
 }
 
 .login-head h1 {
@@ -157,10 +222,15 @@ button.brand-lockup {
 .login-form input {
   height: 46px;
   padding: 0 14px;
-  background: var(--panel-2);
-  border: 1px solid var(--line-2);
+  background: rgba(9, 12, 15, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: var(--radius-sm);
   font-size: 14px;
+}
+
+.login-form input:focus {
+  background: rgba(13, 16, 21, 0.88);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .pass-field {
@@ -428,7 +498,7 @@ button.brand-lockup {
   }
 }
 @media (max-width: 1140px) {
-  .brand-title,
+  .topbar .brand-title,
   .topbar:has(.topbar-right > .btn, .topbar-right > .upd) .pill span:last-child {
     display: none;
   }

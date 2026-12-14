@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SepArquivo, SepCriterios, SepLinha, SepMapa, SepResultado } from '@shared/types'
-import { fmtPhone, useAction, useToast } from '../lib'
+import { AnimatedNumber, fmtPhone, useAction, useToast } from '../lib'
 import type { Page } from '../App'
 
 /** Critérios padrão da FW Cred: 3 anos ou mais de empresa, idade de 26 a 50 anos e valor acima de R$ 100. */
@@ -373,15 +373,21 @@ export default function Separacao({ go }: { go: (p: Page) => void }) {
               <h3>Resultado</h3>
               <div className="sep-kpis">
                 <div className="ok">
-                  <strong>{res.aprovados.toLocaleString('pt-BR')}</strong>
+                  <strong>
+                    <AnimatedNumber value={res.aprovados} />
+                  </strong>
                   <span>aprovados</span>
                 </div>
                 <div className="bad">
-                  <strong>{res.reprovados.toLocaleString('pt-BR')}</strong>
+                  <strong>
+                    <AnimatedNumber value={res.reprovados} />
+                  </strong>
                   <span>reprovados</span>
                 </div>
                 <div>
-                  <strong>{res.total.toLocaleString('pt-BR')}</strong>
+                  <strong>
+                    <AnimatedNumber value={res.total} />
+                  </strong>
                   <span>linhas na planilha</span>
                 </div>
               </div>

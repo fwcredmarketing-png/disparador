@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Stats, WaOverview } from '@shared/types'
+import { AnimatedNumber } from '../lib'
 import Bars3D from '../three/Bars3D'
 import type { Fx } from '../three/Scene3D'
 import type { Page } from '../App'
@@ -8,9 +9,15 @@ const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 export default function Dashboard({ wa, go, signal, fx }: { wa: WaOverview; go: (p: Page) => void; signal: number; fx: Fx }) {
   const [s, setS] = useState<Stats | null>(null)
+  const [flash, setFlash] = useState(false)
 
   useEffect(() => {
     window.api.stats.get().then(setS).catch(() => {})
+    if (signal > 0) {
+      setFlash(true)
+      const t = setTimeout(() => setFlash(false), 800)
+      return () => clearTimeout(t)
+    }
   }, [signal])
 
   useEffect(() => {
@@ -23,7 +30,7 @@ export default function Dashboard({ wa, go, signal, fx }: { wa: WaOverview; go: 
 
   return (
     <div className="page dashboard-page">
-      <section className="spotlight">
+      <section className={`spotlight ${s?.runningCampaign ? 'is-running' : ''}`}>
         <div className="spotlight-main">
           <div className={`spotlight-status ${s?.runningCampaign ? 'live' : ''}`}>
             <span className="dot" />
@@ -55,15 +62,19 @@ export default function Dashboard({ wa, go, signal, fx }: { wa: WaOverview; go: 
           <div className="quota-box">
             <div className="quota-head">
               <span>Cota diária utilizada</span>
-              <strong>{pct}%</strong>
+              <strong>
+                <AnimatedNumber value={pct} />%
+              </strong>
             </div>
-            <div className="meter">
+            <div className={`meter ${s?.runningCampaign ? 'streaming' : ''}`}>
               <i style={{ width: `${pct}%` }} />
             </div>
             <div className="quota-foot">
               <span>
-                <b>{s !== null ? s.sentToday.toLocaleString('pt-BR') : '—'}</b> de{' '}
-                {s !== null ? s.dailyLimit.toLocaleString('pt-BR') : '—'} envios hoje
+                <b>
+                  <AnimatedNumber value={s?.sentToday} />
+                </b>{' '}
+                de {s !== null ? s.dailyLimit.toLocaleString('pt-BR') : '—'} envios hoje
               </span>
               <span className={wa.online > 0 ? 'ok' : 'muted'}>
                 {wa.online > 0 ? `${wa.online} ${wa.online === 1 ? 'chip online' : 'chips online'}` : 'Offline'}
@@ -74,7 +85,7 @@ export default function Dashboard({ wa, go, signal, fx }: { wa: WaOverview; go: 
       </section>
 
       <div className="kpis">
-        <div className="kpi glass" onClick={() => go('campanhas')} role="button" tabIndex={0}>
+        <div className={`kpi glass ${flash ? 'kpi-flash' : ''}`} onClick={() => go('campanhas')} role="button" tabIndex={0}>
           <span>
             {!s || s.numbers === 0
               ? 'Enviadas hoje (equipe)'
@@ -82,7 +93,9 @@ export default function Dashboard({ wa, go, signal, fx }: { wa: WaOverview; go: 
                 ? 'Enviadas hoje (1 número)'
                 : `Enviadas hoje (${s.numbers} números)`}
           </span>
-          <strong>{s !== null ? s.sentToday.toLocaleString('pt-BR') : '—'}</strong>
+          <strong>
+            <AnimatedNumber value={s?.sentToday} />
+          </strong>
           <small>
             Limite diário de {s?.dailyLimit ?? 0}
             {s && s.numbers > 1 ? ' (somando os chips)' : ''}
@@ -91,13 +104,17 @@ export default function Dashboard({ wa, go, signal, fx }: { wa: WaOverview; go: 
 
         <div className="kpi glass" onClick={() => go('contatos')} role="button" tabIndex={0}>
           <span>Base de contatos</span>
-          <strong>{s !== null ? s.totalContacts.toLocaleString('pt-BR') : '—'}</strong>
+          <strong>
+            <AnimatedNumber value={s?.totalContacts} />
+          </strong>
           <small>{s?.optOuts ?? 0} descadastrados</small>
         </div>
 
         <div className="kpi glass" onClick={() => go('campanhas')} role="button" tabIndex={0}>
           <span>Total disparado</span>
-          <strong>{s !== null ? s.totalSent.toLocaleString('pt-BR') : '—'}</strong>
+          <strong>
+            <AnimatedNumber value={s?.totalSent} />
+          </strong>
           <small>Acumulado de toda a equipe</small>
         </div>
 
