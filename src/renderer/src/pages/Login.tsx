@@ -6,11 +6,12 @@ import { errMsg } from '../lib'
 export default function Login({ auth, version, upd }: { auth: AuthState; version: string; upd: UpdaterStatus }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPass, setShowPass] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const submit = async () => {
-    if (!email.trim() || !password) return setError('Preencha o e-mail e a senha')
+    if (!email.trim() || !password) return setError('Informe seu e-mail e sua senha.')
     setBusy(true)
     setError('')
     try {
@@ -29,84 +30,103 @@ export default function Login({ auth, version, upd }: { auth: AuthState; version
 
   return (
     <div className="login-screen">
-      <header className="nf-login-top">
-        <div className="nf-brand static">
-          <img src={logo} className="logo-badge" alt="Logo da Empresa" />
-          <div className="nf-wordmark">
-            <strong>DISPARO</strong>
-            {version && <small>v{version}</small>}
-          </div>
+      <header className="login-topbar">
+        <div className="brand-lockup">
+          <img src={logo} className="brand-mark" alt="Logo" />
+          <span className="brand-title">Sistema de Disparo</span>
         </div>
       </header>
 
-      <div className="login-wrap">
-        <section className="login">
-          <div className="login-hero">
-            <img src={logo} className="logo-badge big" alt="Logo da Empresa" />
-            <div>
-              <span className="nf-eyebrow">ACESSO EXCLUSIVO</span>
-              <h1>Entrar</h1>
-            </div>
+      <div className="login-stage">
+        <section className="login-card">
+          <div className="login-head">
+            <h1>Entrar</h1>
+            <p>Acesse com o e-mail e a senha da sua conta.</p>
           </div>
 
-          {auth.state === 'checking' && <p className="muted">Verificando sessão salva…</p>}
+          {auth.state === 'checking' && (
+            <div className="login-checking">
+              <span className="spinner sm" />
+              <span>Verificando sessão…</span>
+            </div>
+          )}
 
           {auth.state === 'notConfigured' && (
             <div className="tip warn">
-              Falta configurar a chave pública do Supabase neste app (<code>src/main/config.ts</code>).
+              Falta configurar a chave pública do Supabase neste aplicativo (<code>src/main/config.ts</code>).
             </div>
           )}
 
           {auth.state === 'error' && (
-            <>
+            <div className="stack">
               <div className="tip warn">{auth.error}</div>
               <button className="btn primary block lg" onClick={retry} disabled={busy}>
-                Tentar de novo
+                Tentar novamente
               </button>
-            </>
+            </div>
           )}
 
           {auth.state === 'signedOut' && (
             <form
+              className="login-form"
               onSubmit={(e) => {
                 e.preventDefault()
                 submit()
               }}
             >
               <label>
-                E-mail corporativo
+                E-mail
                 <input
                   type="email"
                   autoFocus
-                  placeholder="voce@empresa.com"
+                  autoComplete="username"
+                  placeholder="nome@empresa.com.br"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </label>
+
               <label>
                 Senha
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <div className="pass-field">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Digite sua senha"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  {password.length > 0 && (
+                    <button
+                      type="button"
+                      className="pass-toggle"
+                      onClick={() => setShowPass((v) => !v)}
+                      tabIndex={-1}
+                    >
+                      {showPass ? 'Ocultar' : 'Mostrar'}
+                    </button>
+                  )}
+                </div>
               </label>
-              {(error || auth.error) && <div className="tip warn">{error || auth.error}</div>}
+
+              {(error || auth.error) && <div className="login-alert">{error || auth.error}</div>}
+
               <button className="btn primary block lg" type="submit" disabled={busy}>
                 {busy ? 'Entrando…' : 'Entrar'}
               </button>
-              <p className="muted small login-note">
-                Sistema de Disparo{version ? ` • v${version}` : ''}. O acesso é liberado pelo administrador da equipe.
-              </p>
             </form>
           )}
 
           {upd.state === 'ready' && (
             <button className="btn block" onClick={() => window.api.updater.install()}>
-              ⟳ Atualizar para v{upd.version}
+              Atualizar para v{upd.version}
             </button>
           )}
+
+          <footer className="login-foot">
+            <span>Acesso exclusivo para membros autorizados</span>
+            {version && <span>v{version}</span>}
+          </footer>
         </section>
       </div>
     </div>

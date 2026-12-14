@@ -4,9 +4,9 @@ import { useAction } from '../lib'
 import type { Fx } from '../three/Scene3D'
 
 const FX: { id: Fx; nome: string; desc: string }[] = [
-  { id: 'leve', nome: 'Leve (recomendado)', desc: 'Globo 3D animado a 30 quadros por segundo, sem desfoque nos painéis.' },
-  { id: 'completo', nome: 'Completo', desc: 'Animação a 60 quadros e efeito de vidro. Bonito, mas pesado em telas 2K/4K.' },
-  { id: 'desligado', nome: 'Desligado', desc: 'Globo parado. O mais leve, para computadores mais simples.' }
+  { id: 'leve', nome: 'Equilibrado (recomendado)', desc: 'Interface fluida e painéis sólidos de alto contraste.' },
+  { id: 'completo', nome: 'Completo', desc: 'Ativa efeito de transparência (desfoque) no cabeçalho e painéis.' },
+  { id: 'desligado', nome: 'Econômico', desc: 'Desativa animações e transições visuais para computadores mais simples.' }
 ]
 
 const UPD: Record<UpdaterStatus['state'], string> = {
@@ -81,7 +81,7 @@ export default function Configuracoes(props: {
 
       <div className="grid-2">
         <section className="card glass">
-          <h3>🔗 Link de autocontratação</h3>
+          <h3>Link de autocontratação</h3>
           <fieldset disabled={!admin}>
             <label>
               Link da equipe (vale para todas as campanhas)

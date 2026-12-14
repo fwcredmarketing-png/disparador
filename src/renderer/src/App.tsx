@@ -15,7 +15,7 @@ import Configuracoes from './pages/Configuracoes'
 export type Page = 'dashboard' | 'conexao' | 'contatos' | 'separacao' | 'campanhas' | 'config'
 
 const NAV: { id: Page; label: string }[] = [
-  { id: 'dashboard', label: 'Início' },
+  { id: 'dashboard', label: 'Visão Geral' },
   { id: 'campanhas', label: 'Campanhas' },
   { id: 'conexao', label: 'Conexão' },
   { id: 'contatos', label: 'Contatos' },
@@ -60,7 +60,6 @@ export default function App() {
   return (
     <ToastProvider>
       <Scene3D connected={signedIn && wa.online > 0} signal={signal} fx={fx} />
-      <div className="cinema-vignette" />
       {signedIn ? (
         <Shell auth={auth} wa={wa} signal={signal} version={version} upd={upd} fx={fx} setFx={setFx} />
       ) : (
@@ -87,18 +86,15 @@ function Shell(props: {
   const initial = ((auth.name || auth.email || 'U').trim()[0] || 'U').toUpperCase()
 
   return (
-    <div className="nf-app">
-      <header className={`nf-header ${scrolled ? 'scrolled' : ''}`}>
-        <div className="nf-header-left">
-          <button className="nf-brand" onClick={() => setPage('dashboard')} title="Voltar ao Início">
-            <img src={logo} className="logo-badge" alt="Logo da Empresa" />
-            <div className="nf-wordmark">
-              <strong>DISPARO</strong>
-              {version && <small>v{version}</small>}
-            </div>
+    <div className="app-shell">
+      <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
+        <div className="topbar-left">
+          <button className="brand-lockup" onClick={() => setPage('dashboard')} title="Ir para Visão Geral">
+            <img src={logo} className="brand-mark" alt="Logo" />
+            <span className="brand-title">Sistema de Disparo</span>
           </button>
 
-          <nav className="nf-nav">
+          <nav className="topnav">
             {NAV.map((n) => (
               <button key={n.id} className={page === n.id ? 'active' : ''} onClick={() => setPage(n.id)}>
                 {n.label}
@@ -107,11 +103,11 @@ function Shell(props: {
           </nav>
         </div>
 
-        <div className="nf-header-right">
-          {upd.state === 'downloading' && <span className="upd">Baixando v{upd.version ?? ''}… {upd.percent ?? 0}%</span>}
+        <div className="topbar-right">
+          {upd.state === 'downloading' && <span className="upd">Atualizando… {upd.percent ?? 0}%</span>}
           {upd.state === 'ready' && (
             <button className="btn primary sm" onClick={() => window.api.updater.install()}>
-              ⟳ Atualizar v{upd.version}
+              Atualizar v{upd.version}
             </button>
           )}
 
@@ -124,29 +120,30 @@ function Shell(props: {
             <span>{resumo.label}</span>
           </button>
 
-          <div className="nf-profile">
-            <span className="nf-avatar" onClick={() => setPage('config')} title="Configurações da conta">
-              {initial}
-            </span>
-            <div className="nf-profile-info" onClick={() => setPage('config')}>
-              <b>{auth.name || auth.email}</b>
-              <small>{auth.admin ? 'Administrador' : 'Operador'}</small>
-            </div>
-            <button className="icon-btn logout-btn" title="Sair da conta" onClick={() => run(() => window.api.auth.logout())}>
-              ⎋
+          <div className="profile-box">
+            <button className="profile-trigger" onClick={() => setPage('config')} title="Conta e configurações">
+              <span className="profile-avatar">{initial}</span>
+              <span className="profile-name">{auth.name || auth.email}</span>
+            </button>
+            <button className="icon-btn" title="Sair da conta" onClick={() => run(() => window.api.auth.logout())}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="content" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 16)}>
+      <main className="content" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}>
         {upd.state === 'ready' && (
           <div className="update-banner">
             <span>
-              ⟳ Nova versão <b>v{upd.version}</b> pronta para instalar.
+              Nova versão <b>v{upd.version}</b> pronta para instalar.
             </span>
-            <button className="btn primary" onClick={() => window.api.updater.install()}>
-              Atualizar agora
+            <button className="btn primary sm" onClick={() => window.api.updater.install()}>
+              Reiniciar e atualizar
             </button>
           </div>
         )}

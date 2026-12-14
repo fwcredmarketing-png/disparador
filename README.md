@@ -1,6 +1,6 @@
 # Sistema de Disparo — WhatsApp
 
-Aplicativo desktop (Windows) para disparo de mensagens no WhatsApp, com interface 3D e
+Aplicativo desktop (Windows) para disparo de mensagens no WhatsApp, com interface própria e
 atualização automática pelo GitHub.
 
 ## Tecnologias
@@ -9,7 +9,7 @@ atualização automática pelo GitHub.
 |---|---|
 | App desktop | **Electron** |
 | Linguagem | **TypeScript** (todo o projeto) |
-| Interface | **React** + **Three.js** (`@react-three/fiber`, `drei`) para o 3D |
+| Interface | **React** |
 | WhatsApp (QR Code) | **Baileys**: conexão direta por WebSocket, sem navegador embutido |
 | WhatsApp (oficial) | **Meta WhatsApp Cloud API** |
 | Build | **electron-vite** (Vite) + **electron-builder** (instalador NSIS) |
@@ -18,7 +18,7 @@ atualização automática pelo GitHub.
 
 ## Funcionalidades
 
-- **Painel 3D**: um globo interativo que reage a cada envio, KPIs e um gráfico de barras 3D dos últimos 7 dias.
+- **Visão Geral**: cota diária, números da equipe e um gráfico de colunas dos últimos 7 dias.
 - **Conexão**: por QR Code (WhatsApp comum ou Business) ou pela API oficial da Meta. A sessão fica salva e reconecta sozinha.
 - **Contatos**: importação de CSV/TXT (`nome;telefone;tags`), cadastro manual, etiquetas, busca, e o +55 é adicionado automaticamente.
 - **Campanhas**:
@@ -84,7 +84,7 @@ src/
       manager.ts       troca entre os provedores
   preload/           Ponte segura entre a interface e o Node
   renderer/          Interface React
-    src/three/         cenas 3D (globo e barras)
+    src/three/         fundo e gráfico de 7 dias
     src/pages/         Painel, Conexão, Contatos, Campanhas, Configurações
   shared/types.ts    Tipos compartilhados
 supabase/migrations/ Estrutura do banco (SQL), aplicada uma vez no Supabase
