@@ -229,6 +229,10 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
 
       {creating && (
         <section className="card glass composer" onPaste={colar}>
+          <div className="card-head-inline">
+            <span className="nf-top10">ESTÚDIO</span>
+            <h3>Montar Nova Campanha</h3>
+          </div>
           <div className="grid-2 tight">
             <div>
               <div className="formato canal">
@@ -559,7 +563,10 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
             <section key={c.id} className={`card glass campaign ${c.status}`}>
               <div className="camp-head">
                 <div>
-                  <h3>{c.name}</h3>
+                  <div className="card-head-inline">
+                    <span className="nf-top10">{c.channel === 'sms' ? 'SMS' : 'WHATSAPP'}</span>
+                    <h3>{c.name}</h3>
+                  </div>
                   <small className="muted">
                     Criada {fmtDate(c.createdAt)}
                     {c.createdBy ? ` por ${c.createdBy}` : ''} {c.tag ? `• etiqueta "${c.tag}"` : '• todos os contatos'}

@@ -40,7 +40,7 @@ function Pulses({ signal, idle, color }: { signal: number; idle: boolean; color:
       )
       const head = new THREE.Mesh(
         new THREE.SphereGeometry(0.045, 12, 12),
-        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 })
+        new THREE.MeshBasicMaterial({ color: '#eafff2', transparent: true, opacity: 0 })
       )
       return { line, head, curve: new THREE.QuadraticBezierCurve3(), t: 1, speed: 0.6 }
     })
@@ -99,7 +99,7 @@ function Pulses({ signal, idle, color }: { signal: number; idle: boolean; color:
   )
 }
 
-function Ring({ radius, tilt, speed, color }: { radius: number; tilt: number; speed: number; color: string }) {
+function Ring({ radius, tilt, speed, color, opacity = 0.28 }: { radius: number; tilt: number; speed: number; color: string; opacity?: number }) {
   const ref = useRef<THREE.Group>(null)
   useFrame((_, dt) => {
     if (ref.current) ref.current.rotation.y += dt * speed
@@ -109,10 +109,10 @@ function Ring({ radius, tilt, speed, color }: { radius: number; tilt: number; sp
       <group ref={ref}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[radius, 0.006, 8, 160]} />
-          <meshBasicMaterial color={color} transparent opacity={0.35} />
+          <meshBasicMaterial color={color} transparent opacity={opacity} />
         </mesh>
         <mesh position={[radius, 0, 0]}>
-          <sphereGeometry args={[0.06, 16, 16]} />
+          <sphereGeometry args={[0.055, 16, 16]} />
           <meshBasicMaterial color={color} />
         </mesh>
       </group>
@@ -120,42 +120,41 @@ function Ring({ radius, tilt, speed, color }: { radius: number; tilt: number; sp
   )
 }
 
-function Globe({ color, signal, idle }: { color: string; signal: number; idle: boolean }) {
+function Globe({ color, accent, signal, idle }: { color: string; accent: string; signal: number; idle: boolean }) {
   const group = useRef<THREE.Group>(null)
   const positions = useMemo(() => fibonacciSphere(2200, RADIUS), [])
   useFrame((state, dt) => {
     if (!group.current) return
-    group.current.rotation.y += dt * 0.07
-    // leve parallax com o mouse
+    group.current.rotation.y += dt * 0.065
     const { x, y } = state.pointer
-    group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, -y * 0.25, 0.04)
-    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, x * 0.5, 0.03)
+    group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, -y * 0.22, 0.04)
+    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, x * 0.45, 0.03)
     state.camera.lookAt(1.6, 0, 0)
   })
   return (
-    <group position={[2.4, -0.1, 0]}>
+    <group position={[2.7, -0.05, 0]}>
       <group ref={group}>
         <points>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[positions, 3]} />
           </bufferGeometry>
-          <pointsMaterial size={0.03} color={color} transparent opacity={0.85} sizeAttenuation depthWrite={false} />
+          <pointsMaterial size={0.028} color={color} transparent opacity={0.78} sizeAttenuation depthWrite={false} />
         </points>
         <mesh>
           <sphereGeometry args={[RADIUS * 0.985, 64, 64]} />
-          <meshBasicMaterial color="#020a18" transparent opacity={0.9} />
+          <meshBasicMaterial color="#0b0b0b" transparent opacity={0.94} />
         </mesh>
         <mesh>
           <icosahedronGeometry args={[RADIUS * 1.12, 3]} />
-          <meshBasicMaterial color={color} wireframe transparent opacity={0.05} />
+          <meshBasicMaterial color={color} wireframe transparent opacity={0.04} />
         </mesh>
         <Pulses signal={signal} idle={idle} color={color} />
       </group>
-      <Ring radius={2.9} tilt={0.5} speed={0.25} color="#38bdf8" />
-      <Ring radius={3.3} tilt={-0.35} speed={-0.18} color={color} />
+      <Ring radius={2.9} tilt={0.5} speed={0.22} color={accent} opacity={0.22} />
+      <Ring radius={3.3} tilt={-0.35} speed={-0.16} color={color} opacity={0.3} />
       <mesh>
         <sphereGeometry args={[RADIUS * 1.35, 32, 32]} />
-        <meshBasicMaterial color={color} transparent opacity={0.035} side={THREE.BackSide} />
+        <meshBasicMaterial color={color} transparent opacity={0.028} side={THREE.BackSide} />
       </mesh>
     </group>
   )
@@ -168,9 +167,9 @@ export type Fx = 'completo' | 'leve' | 'desligado'
  * segundo em resolução cheia ocupa mais de um núcleo do processador o tempo todo.
  */
 const PERFIS: Record<Fx, { fps: number; dpr: number | [number, number]; antialias: boolean; stars: number }> = {
-  completo: { fps: 60, dpr: [1, 1.5], antialias: true, stars: 2500 },
-  leve: { fps: 30, dpr: 1, antialias: false, stars: 1200 },
-  desligado: { fps: 0, dpr: 1, antialias: false, stars: 1200 } // desenha só quando algo muda
+  completo: { fps: 60, dpr: [1, 1.5], antialias: true, stars: 1800 },
+  leve: { fps: 30, dpr: 1, antialias: false, stars: 900 },
+  desligado: { fps: 0, dpr: 1, antialias: false, stars: 900 }
 }
 
 /** Limita os quadros por segundo (com frameloop="demand"). */
@@ -183,23 +182,24 @@ export function Limitador({ fps }: { fps: number }) {
   return null
 }
 
-/** Cena 3D de fundo: globo de pontos que reage ao status e aos envios. */
+/** Cena 3D de fundo: globo cinematográfico nas cores da empresa. */
 export default function Scene3D({ connected, signal, fx }: { connected: boolean; signal: number; fx: Fx }) {
-  const color = connected ? '#25d366' : '#f97373'
+  const color = connected ? '#1cf874' : '#149e4b'
+  const accent = connected ? '#7dffb3' : '#0f5e2f'
   const p = PERFIS[fx]
   return (
     <div className="scene3d">
       <Canvas
-        key={fx} // antialias só muda recriando o contexto
+        key={fx}
         camera={{ position: [0, 0, 7.5], fov: 50 }}
         dpr={p.dpr}
         frameloop={p.fps >= 60 ? 'always' : 'demand'}
         gl={{ antialias: p.antialias, alpha: true, powerPreference: 'low-power' }}
       >
         {p.fps > 0 && p.fps < 60 && <Limitador fps={p.fps} />}
-        <fog attach="fog" args={['#050814', 6, 16]} />
-        <Stars radius={60} depth={40} count={p.stars} factor={3} saturation={0} fade speed={0.6} />
-        <Globe color={color} signal={signal} idle={connected} />
+        <fog attach="fog" args={['#141414', 5.5, 15.5]} />
+        <Stars radius={60} depth={40} count={p.stars} factor={2.4} saturation={0} fade speed={0.45} />
+        <Globe color={color} accent={accent} signal={signal} idle={connected} />
       </Canvas>
     </div>
   )

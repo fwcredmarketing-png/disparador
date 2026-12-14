@@ -39,10 +39,10 @@ function createWindow(): BrowserWindow {
     minWidth: 1100,
     minHeight: 700,
     show: false,
-    backgroundColor: '#050814',
+    backgroundColor: '#141414',
     title: 'Sistema de Disparo',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#00000000', symbolColor: '#cfe9ff', height: 38 },
+    titleBarOverlay: { color: '#00000000', symbolColor: '#e5e5e5', height: 42 },
     autoHideMenuBar: true,
     ...(app.isPackaged ? {} : { icon: join(__dirname, '../../build/icon.png') }),
     webPreferences: {

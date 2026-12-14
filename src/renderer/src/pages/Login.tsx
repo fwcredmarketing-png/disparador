@@ -28,58 +28,87 @@ export default function Login({ auth, version, upd }: { auth: AuthState; version
   }
 
   return (
-    <div className="login-wrap">
-      <section className="login card glass">
-        <img src={logo} className="logo-badge big" alt="FW Cred" />
-        <h1>Sistema de Disparo</h1>
-        <p className="muted">FW Cred • v{version}</p>
-
-        {auth.state === 'checking' && <p className="muted">Verificando acesso…</p>}
-
-        {auth.state === 'notConfigured' && (
-          <div className="tip warn">
-            Falta configurar a chave pública do Supabase neste app (<code>src/main/config.ts</code>).
+    <div className="login-screen">
+      <header className="nf-login-top">
+        <div className="nf-brand static">
+          <img src={logo} className="logo-badge" alt="Logo da Empresa" />
+          <div className="nf-wordmark">
+            <strong>DISPARO</strong>
+            {version && <small>v{version}</small>}
           </div>
-        )}
+        </div>
+      </header>
 
-        {auth.state === 'error' && (
-          <>
-            <div className="tip warn">{auth.error}</div>
-            <button className="btn primary block" onClick={retry} disabled={busy}>
-              Tentar de novo
+      <div className="login-wrap">
+        <section className="login">
+          <div className="login-hero">
+            <img src={logo} className="logo-badge big" alt="Logo da Empresa" />
+            <div>
+              <span className="nf-eyebrow">ACESSO EXCLUSIVO</span>
+              <h1>Entrar</h1>
+            </div>
+          </div>
+
+          {auth.state === 'checking' && <p className="muted">Verificando sessão salva…</p>}
+
+          {auth.state === 'notConfigured' && (
+            <div className="tip warn">
+              Falta configurar a chave pública do Supabase neste app (<code>src/main/config.ts</code>).
+            </div>
+          )}
+
+          {auth.state === 'error' && (
+            <>
+              <div className="tip warn">{auth.error}</div>
+              <button className="btn primary block lg" onClick={retry} disabled={busy}>
+                Tentar de novo
+              </button>
+            </>
+          )}
+
+          {auth.state === 'signedOut' && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                submit()
+              }}
+            >
+              <label>
+                E-mail corporativo
+                <input
+                  type="email"
+                  autoFocus
+                  placeholder="voce@empresa.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label>
+                Senha
+                <input
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+              {(error || auth.error) && <div className="tip warn">{error || auth.error}</div>}
+              <button className="btn primary block lg" type="submit" disabled={busy}>
+                {busy ? 'Entrando…' : 'Entrar'}
+              </button>
+              <p className="muted small login-note">
+                Sistema de Disparo{version ? ` • v${version}` : ''}. O acesso é liberado pelo administrador da equipe.
+              </p>
+            </form>
+          )}
+
+          {upd.state === 'ready' && (
+            <button className="btn block" onClick={() => window.api.updater.install()}>
+              ⟳ Atualizar para v{upd.version}
             </button>
-          </>
-        )}
-
-        {auth.state === 'signedOut' && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              submit()
-            }}
-          >
-            <label>
-              E-mail
-              <input type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-            </label>
-            <label>
-              Senha
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </label>
-            {(error || auth.error) && <div className="tip warn">{error || auth.error}</div>}
-            <button className="btn primary block" type="submit" disabled={busy}>
-              {busy ? 'Entrando…' : 'Entrar'}
-            </button>
-            <p className="muted small">O acesso é liberado pelo administrador da equipe.</p>
-          </form>
-        )}
-
-        {upd.state === 'ready' && (
-          <button className="btn block" onClick={() => window.api.updater.install()}>
-            ⟳ Atualizar para v{upd.version}
-          </button>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

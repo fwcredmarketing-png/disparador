@@ -14,13 +14,13 @@ import Configuracoes from './pages/Configuracoes'
 
 export type Page = 'dashboard' | 'conexao' | 'contatos' | 'separacao' | 'campanhas' | 'config'
 
-const NAV: { id: Page; label: string; icon: string }[] = [
-  { id: 'dashboard', label: 'Painel', icon: '◈' },
-  { id: 'conexao', label: 'Conexão', icon: '⌁' },
-  { id: 'contatos', label: 'Contatos', icon: '☰' },
-  { id: 'separacao', label: 'Separação', icon: '⧉' },
-  { id: 'campanhas', label: 'Campanhas', icon: '➤' },
-  { id: 'config', label: 'Configurações', icon: '⚙' }
+const NAV: { id: Page; label: string }[] = [
+  { id: 'dashboard', label: 'Início' },
+  { id: 'campanhas', label: 'Campanhas' },
+  { id: 'conexao', label: 'Conexão' },
+  { id: 'contatos', label: 'Contatos' },
+  { id: 'separacao', label: 'Separação' },
+  { id: 'config', label: 'Configurações' }
 ]
 
 export default function App() {
@@ -60,9 +60,7 @@ export default function App() {
   return (
     <ToastProvider>
       <Scene3D connected={signedIn && wa.online > 0} signal={signal} fx={fx} />
-      <div className="titlebar">
-        <span className="brand-mini">FW Cred • Sistema de Disparo</span>
-      </div>
+      <div className="cinema-vignette" />
       {signedIn ? (
         <Shell auth={auth} wa={wa} signal={signal} version={version} upd={upd} fx={fx} setFx={setFx} />
       ) : (
@@ -83,51 +81,65 @@ function Shell(props: {
 }) {
   const { auth, wa, signal, version, upd, fx, setFx } = props
   const [page, setPage] = useState<Page>('dashboard')
+  const [scrolled, setScrolled] = useState(false)
   const run = useAction()
   const resumo = resumoWa(wa)
+  const initial = ((auth.name || auth.email || 'U').trim()[0] || 'U').toUpperCase()
 
   return (
-    <div className="shell">
-      <aside className="sidebar glass">
-        <div className="logo">
-          <img src={logo} className="logo-badge" alt="FW Cred" />
-          <div>
-            <strong>DISPARO</strong>
-            <small>FW Cred • v{version}</small>
-          </div>
+    <div className="nf-app">
+      <header className={`nf-header ${scrolled ? 'scrolled' : ''}`}>
+        <div className="nf-header-left">
+          <button className="nf-brand" onClick={() => setPage('dashboard')} title="Voltar ao Início">
+            <img src={logo} className="logo-badge" alt="Logo da Empresa" />
+            <div className="nf-wordmark">
+              <strong>DISPARO</strong>
+              {version && <small>v{version}</small>}
+            </div>
+          </button>
+
+          <nav className="nf-nav">
+            {NAV.map((n) => (
+              <button key={n.id} className={page === n.id ? 'active' : ''} onClick={() => setPage(n.id)}>
+                {n.label}
+              </button>
+            ))}
+          </nav>
         </div>
-        <nav>
-          {NAV.map((n) => (
-            <button key={n.id} className={page === n.id ? 'active' : ''} onClick={() => setPage(n.id)}>
-              <span className="ico">{n.icon}</span>
-              {n.label}
-            </button>
-          ))}
-        </nav>
-        <div className="side-foot">
+
+        <div className="nf-header-right">
+          {upd.state === 'downloading' && <span className="upd">Baixando v{upd.version ?? ''}… {upd.percent ?? 0}%</span>}
           {upd.state === 'ready' && (
-            <button className="btn primary block" onClick={() => window.api.updater.install()}>
-              ⟳ Atualizar para v{upd.version}
+            <button className="btn primary sm" onClick={() => window.api.updater.install()}>
+              ⟳ Atualizar v{upd.version}
             </button>
           )}
-          {upd.state === 'downloading' && <div className="upd">Baixando atualização… {upd.percent ?? 0}%</div>}
-          <div className={`pill ${resumo.state}`} onClick={() => setPage('conexao')}>
+
+          <button
+            className={`pill ${resumo.state}`}
+            onClick={() => setPage('conexao')}
+            title={resumo.detalhe ? `${resumo.label} (${resumo.detalhe})` : resumo.label}
+          >
             <span className="dot" />
-            {resumo.label}
-            {resumo.detalhe && <small>{resumo.detalhe}</small>}
-          </div>
-          <div className="user-chip">
-            <div>
+            <span>{resumo.label}</span>
+          </button>
+
+          <div className="nf-profile">
+            <span className="nf-avatar" onClick={() => setPage('config')} title="Configurações da conta">
+              {initial}
+            </span>
+            <div className="nf-profile-info" onClick={() => setPage('config')}>
               <b>{auth.name || auth.email}</b>
               <small>{auth.admin ? 'Administrador' : 'Operador'}</small>
             </div>
-            <button className="icon-btn" title="Sair" onClick={() => run(() => window.api.auth.logout())}>
+            <button className="icon-btn logout-btn" title="Sair da conta" onClick={() => run(() => window.api.auth.logout())}>
               ⎋
             </button>
           </div>
         </div>
-      </aside>
-      <main className="content">
+      </header>
+
+      <main className="content" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 16)}>
         {upd.state === 'ready' && (
           <div className="update-banner">
             <span>

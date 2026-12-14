@@ -1,198 +1,252 @@
 :root {
-  --bg: #050814;
-  --panel: rgba(10, 17, 34, 0.86); /* sem desfoque: painel mais opaco */
-  --panel-2: rgba(20, 32, 60, 0.55);
-  --line: rgba(120, 180, 255, 0.14);
-  --line-2: rgba(120, 180, 255, 0.28);
-  --text: #e6f1ff;
-  --muted: #8ba3c7;
-  --green: #25d366;
-  --green-2: #1fb457;
-  --cyan: #38bdf8;
-  --red: #f87171;
-  --amber: #fbbf24;
-  --radius: 16px;
+  --bg: #141414;
+  --bg-deep: #080808;
+  --panel: rgba(24, 24, 24, 0.94);
+  --panel-solid: #181818;
+  --panel-2: #232323;
+  --panel-3: #2f2f2f;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --text: #ffffff;
+  --text-soft: #e5e5e5;
+  --muted: #a3a3a3;
+  --green: #1cf874;
+  --green-2: #12c95b;
+  --green-hover: #42ff8d;
+  --green-soft: rgba(28, 248, 116, 0.14);
+  --cyan: #1cf874;
+  --red: #ff4d4f;
+  --amber: #f5a623;
+  --radius: 8px;
+  --radius-sm: 4px;
   color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
 }
+
 html,
 body,
 #root {
   height: 100%;
   margin: 0;
 }
+
 body {
-  background: radial-gradient(1200px 800px at 75% 40%, #0b1a35 0%, var(--bg) 60%);
+  background-color: var(--bg);
   color: var(--text);
-  font-family: 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, sans-serif;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
+a {
+  color: var(--green);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Fundo 3D + Vinheta Cinematográfica Estilo Netflix ---------- */
 .scene3d {
   position: fixed;
   inset: 0;
   z-index: 0;
+  opacity: 0.72;
 }
 
-.titlebar {
+.cinema-vignette {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 38px;
-  -webkit-app-region: drag;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  padding-left: 270px;
-}
-.brand-mini {
-  font-size: 12px;
-  color: var(--muted);
-  letter-spacing: 0.08em;
-}
-
-.shell {
-  position: relative;
+  inset: 0;
   z-index: 1;
-  display: grid;
-  grid-template-columns: 248px 1fr;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 82% 24%, rgba(28, 248, 116, 0.09), transparent 65%),
+    linear-gradient(90deg, rgba(20, 20, 20, 0.97) 0%, rgba(20, 20, 20, 0.88) 48%, rgba(20, 20, 20, 0.58) 100%),
+    linear-gradient(180deg, rgba(8, 8, 8, 0.92) 0%, rgba(20, 20, 20, 0.35) 28%, rgba(20, 20, 20, 0.96) 100%);
+}
+
+/* ---------- Shell & Barra Superior Horizontal Estilo Netflix ---------- */
+.nf-app {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  gap: 16px;
-  padding: 12px 16px 16px 12px;
 }
 
-.glass {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow:
-    0 10px 40px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-/* ---------- Sidebar ---------- */
-.sidebar {
+.nf-header {
+  height: 68px;
+  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  padding: 18px 14px;
-  -webkit-app-region: no-drag;
-  z-index: 6;
-}
-.logo {
-  display: flex;
-  gap: 12px;
   align-items: center;
-  padding: 4px 8px 22px;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 152px 0 36px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(12, 12, 12, 0.72) 75%, rgba(20, 20, 20, 0) 100%);
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  -webkit-app-region: drag;
+  z-index: 20;
 }
-.logo strong {
-  display: block;
-  letter-spacing: 0.22em;
-  font-size: 16px;
+
+.nf-header.scrolled {
+  background: rgba(12, 12, 12, 0.97);
+  border-bottom-color: var(--line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
 }
-.logo small {
-  color: var(--muted);
-  font-size: 11px;
+
+.nf-header button,
+.nf-header .nf-nav,
+.nf-header .nf-header-right,
+.nf-header .nf-brand {
+  -webkit-app-region: no-drag;
 }
-/* Logo FW Cred: selo branco redondo (o "F" do logo é preto e sumiria no fundo escuro) */
-.logo-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #fff;
-  object-fit: cover;
-  flex: none;
-  box-shadow:
-    0 0 0 2px rgba(201, 162, 74, 0.55),
-    0 0 22px rgba(201, 162, 74, 0.35);
-  animation: float 4s ease-in-out infinite;
-}
-.logo-badge.big {
-  width: 96px;
-  height: 96px;
-  margin: 0 auto 6px;
-  display: block;
-  box-shadow:
-    0 0 0 3px rgba(201, 162, 74, 0.6),
-    0 0 40px rgba(201, 162, 74, 0.35);
-}
-@keyframes float {
-  50% {
-    transform: translateY(-3px) rotate(8deg);
-  }
-}
-nav {
+
+.nf-header-left {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 32px;
+  min-width: 0;
 }
-nav button {
+
+.nf-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.nf-brand {
   all: unset;
   cursor: pointer;
-  display: flex;
-  gap: 12px;
+  display: inline-flex;
   align-items: center;
-  padding: 11px 14px;
-  border-radius: 12px;
-  color: var(--muted);
-  transition: 0.2s;
-  border: 1px solid transparent;
+  gap: 11px;
+  flex-shrink: 0;
 }
-nav button:hover {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
+.nf-brand.static {
+  cursor: default;
 }
-nav button.active {
-  color: var(--text);
-  background: linear-gradient(90deg, rgba(37, 211, 102, 0.18), rgba(56, 189, 248, 0.06));
-  border-color: rgba(37, 211, 102, 0.3);
-  box-shadow: 0 0 20px rgba(37, 211, 102, 0.12);
+
+.logo-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 0 12px rgba(28, 248, 116, 0.35));
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
-nav .ico {
-  width: 22px;
-  text-align: center;
-  font-size: 16px;
+.nf-brand:not(.static):hover .logo-badge {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 18px rgba(28, 248, 116, 0.6));
 }
-.side-foot {
-  margin-top: auto;
+
+.logo-badge.big {
+  width: 68px;
+  height: 68px;
+  filter: drop-shadow(0 0 24px rgba(28, 248, 116, 0.4));
+}
+
+.nf-wordmark {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: baseline;
+  gap: 7px;
 }
+.nf-wordmark strong {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--green);
+  text-shadow: 0 2px 18px rgba(28, 248, 116, 0.25);
+}
+.nf-wordmark small {
+  color: #737373;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* Links horizontais estilo Netflix */
+.nf-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-nav button {
+  all: unset;
+  cursor: pointer;
+  position: relative;
+  padding: 8px 13px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #b3b3b3;
+  border-radius: var(--radius-sm);
+  transition: color 0.18s ease, background 0.18s ease;
+  white-space: nowrap;
+}
+
+.nf-nav button:hover {
+  color: #e5e5e5;
+}
+
+.nf-nav button.active {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.nf-nav button.active::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--green);
+  box-shadow: 0 0 12px rgba(28, 248, 116, 0.7);
+}
+
+/* Status WhatsApp & Perfil Netflix no topo */
 .upd {
   font-size: 12px;
-  color: var(--cyan);
-  text-align: center;
+  color: var(--green);
+  font-weight: 600;
 }
+
 .pill {
-  display: flex;
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--panel-2);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--line);
-  cursor: pointer;
-  font-size: 13px;
-  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
-.pill small {
-  color: var(--muted);
-  width: 100%;
-  padding-left: 18px;
+.pill:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: var(--line-2);
 }
+
 .dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--red);
-  box-shadow: 0 0 10px currentColor;
+  box-shadow: 0 0 8px currentColor;
   display: inline-block;
+  flex-shrink: 0;
 }
 .pill.connected .dot {
   background: var(--green);
@@ -207,79 +261,364 @@ nav .ico {
 .pill.disconnected .dot {
   color: var(--red);
 }
+
 @keyframes blink {
   50% {
     opacity: 0.3;
   }
 }
 
-/* ---------- Conteúdo ---------- */
+.nf-profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 6px 4px 4px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+}
+
+.nf-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: linear-gradient(145deg, var(--green), var(--green-2));
+  color: #060606;
+  font-weight: 900;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px rgba(28, 248, 116, 0.25);
+}
+
+.nf-profile-info {
+  cursor: pointer;
+  line-height: 1.2;
+}
+.nf-profile-info b {
+  display: block;
+  font-size: 12.5px;
+  color: #fff;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-profile-info small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@media (max-width: 1220px) {
+  .nf-profile-info {
+    display: none;
+  }
+  .nf-header {
+    padding-left: 20px;
+  }
+  .nf-header-left {
+    gap: 16px;
+  }
+  .nf-nav button {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- Palco Principal ---------- */
 .content {
+  flex: 1;
   overflow-y: auto;
-  padding: 30px 10px 30px 4px;
+  padding: 12px 44px 48px;
   -webkit-app-region: no-drag;
 }
 .content::-webkit-scrollbar {
   width: 8px;
 }
-.content::-webkit-scrollbar-thumb {
-  background: var(--line-2);
-  border-radius: 8px;
+.content::-webkit-scrollbar-track {
+  background: #0f0f0f;
 }
+.content::-webkit-scrollbar-thumb {
+  background: #333333;
+  border-radius: 4px;
+}
+.content::-webkit-scrollbar-thumb:hover {
+  background: #4a4a4a;
+}
+
 .page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 1200px;
-  animation: enter 0.35s ease;
+  gap: 20px;
+  max-width: 1320px;
+  margin: 0 auto;
+  animation: enter 0.3s ease;
 }
+
 @keyframes enter {
   from {
     opacity: 0;
     transform: translateY(8px);
   }
 }
+
+/* ---------- Superfícies & Cartões Estilo Netflix ---------- */
+.glass {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+}
+
+.card {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  transition: border-color 0.2s ease;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.card-head-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nf-top10 {
+  display: inline-grid;
+  place-items: center;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--green);
+  color: #050505;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* ---------- Cabeçalho de Seção das Páginas ---------- */
 .page-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
-}
-.page-head h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  background: linear-gradient(90deg, #fff, #a7f3d0 60%, var(--cyan));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.page-head p {
-  margin: 4px 0 0;
-  color: var(--muted);
+  gap: 16px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
 }
 
-.card {
-  padding: 20px;
+.page-head h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 12px;
 }
-.card h3 {
+
+.page-head h1::before {
+  content: '';
+  width: 4px;
+  height: 26px;
+  border-radius: 2px;
+  background: var(--green);
+  box-shadow: 0 0 12px rgba(28, 248, 116, 0.6);
+  display: inline-block;
+}
+
+.page-head p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- Banner Hero (Billboard Estilo Netflix no Painel) ---------- */
+.dashboard-page {
+  gap: 28px;
+}
+
+.nf-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 38px 42px;
+  border-radius: 10px;
+  background:
+    radial-gradient(560px 320px at 88% 50%, rgba(28, 248, 116, 0.2), transparent 72%),
+    linear-gradient(100deg, #090909 0%, #111412 56%, rgba(18, 32, 23, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.nf-hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--green), rgba(28, 248, 116, 0.1) 75%, transparent);
+}
+
+.nf-hero-content {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 1;
+}
+
+.nf-series-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.nf-series-tag img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.nf-series-tag span {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: #d4d4d4;
+}
+
+.nf-hero-title {
+  margin: 0;
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+}
+
+.nf-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #bcbcbc;
+}
+
+.nf-match {
+  color: var(--green);
+  font-weight: 800;
+}
+
+.nf-offline {
+  color: var(--red);
+  font-weight: 800;
+}
+
+.nf-age-badge {
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #e5e5e5;
+}
+
+.nf-sep {
+  color: #555;
+}
+
+.nf-hero-desc {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  line-height: 1.55;
+  color: #cccccc;
+  max-width: 620px;
 }
+
+.nf-hero-btns {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.nf-hero-art {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding-right: 12px;
+}
+
+.nf-hero-orb {
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(28, 248, 116, 0.22), rgba(28, 248, 116, 0.02) 70%);
+  box-shadow:
+    0 0 0 1px rgba(28, 248, 116, 0.25),
+    0 0 60px rgba(28, 248, 116, 0.28);
+}
+
+.nf-hero-orb img {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.6));
+}
+
+@media (max-width: 960px) {
+  .nf-hero-art {
+    display: none;
+  }
+}
+
+/* ---------- Trilhos Estilo Netflix (Rows & Posters) ---------- */
+.nf-row {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nf-row-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: #e5e5e5;
+}
+
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 18px;
 }
 .grid-2.tight {
-  gap: 20px;
+  gap: 22px;
 }
-@media (max-width: 1250px) {
+@media (max-width: 1200px) {
   .grid-2 {
     grid-template-columns: 1fr;
   }
@@ -288,86 +627,151 @@ nav .ico {
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: 14px;
 }
+@media (max-width: 1120px) {
+  .kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .kpi {
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   position: relative;
   overflow: hidden;
-  transition: transform 0.25s;
+  cursor: pointer;
+  background: linear-gradient(165deg, #1d1d1d 0%, #151515 100%);
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    background 0.22s ease;
 }
+
 .kpi:hover {
-  transform: translateY(-3px) perspective(600px) rotateX(4deg);
+  transform: scale(1.035) translateY(-3px);
+  z-index: 3;
+  border-color: rgba(28, 248, 116, 0.55);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.78),
+    0 0 24px rgba(28, 248, 116, 0.14);
 }
+
 .kpi::after {
   content: '';
   position: absolute;
-  right: -30px;
-  top: -30px;
-  width: 100px;
-  height: 100px;
+  right: -28px;
+  bottom: -28px;
+  width: 110px;
+  height: 110px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(37, 211, 102, 0.2), transparent 70%);
+  background: radial-gradient(circle, rgba(28, 248, 116, 0.12), transparent 70%);
+  pointer-events: none;
 }
-.kpi span {
-  color: var(--muted);
-  font-size: 12px;
-  text-transform: uppercase;
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kpi-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
   letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(28, 248, 116, 0.14);
+  color: var(--green);
+  border: 1px solid rgba(28, 248, 116, 0.3);
 }
+
+.kpi span {
+  color: #b3b3b3;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .kpi strong {
-  font-size: 30px;
-  font-weight: 650;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
+
 .kpi small {
-  color: var(--muted);
+  color: #8c8c8c;
+  font-size: 12px;
+  margin-top: auto;
 }
+
+/* Barra de progresso estilo "Continuar Assistindo" da Netflix */
 .meter,
 .progress {
-  height: 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.07);
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 }
+
 .meter i,
 .progress i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--green), var(--cyan));
-  box-shadow: 0 0 12px var(--green);
+  background: var(--green);
+  box-shadow: 0 0 10px rgba(28, 248, 116, 0.8);
   transition: width 0.5s ease;
 }
+
 .progress {
-  height: 10px;
+  height: 6px;
 }
 
 .bars3d {
-  height: 240px;
+  height: 235px;
   margin: -6px -10px 0;
 }
+
 .bars-legend {
   display: flex;
   justify-content: space-around;
   text-align: center;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.bars-legend > div {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+}
+.bars-legend > div.today {
+  background: rgba(28, 248, 116, 0.12);
+  border: 1px solid rgba(28, 248, 116, 0.3);
+}
+.bars-legend > div.today b {
+  color: var(--green);
 }
 .bars-legend b {
   display: block;
+  font-size: 14px;
 }
 .bars-legend small {
   color: var(--muted);
+  font-size: 11.5px;
 }
 
+/* ---------- Utilitários de Texto ---------- */
 .ok {
-  color: var(--green);
+  color: var(--green) !important;
 }
 .bad {
-  color: var(--red);
+  color: var(--red) !important;
 }
 .warn {
-  color: var(--amber);
+  color: var(--amber) !important;
 }
 .muted {
   color: var(--muted);
@@ -383,22 +787,31 @@ nav .ico {
   font-size: 13px;
 }
 code {
-  background: rgba(56, 189, 248, 0.12);
+  background: rgba(28, 248, 116, 0.11);
+  border: 1px solid rgba(28, 248, 116, 0.22);
   padding: 1px 6px;
-  border-radius: 6px;
-  color: #bae6fd;
+  border-radius: 4px;
+  color: #9effc2;
+  font-size: 12.5px;
 }
 
+/* ---------- Checklist & Avisos ---------- */
 .live {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(28, 248, 116, 0.1);
+  border: 1px solid rgba(28, 248, 116, 0.3);
 }
+
 .dot.pulse {
   background: var(--green);
   color: var(--green);
   animation: blink 1s infinite;
 }
+
 .checklist {
   list-style: none;
   padding: 0;
@@ -406,94 +819,134 @@ code {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  counter-reset: ep;
 }
+
 .checklist li {
-  padding: 10px 12px 10px 38px;
-  border-radius: 10px;
+  counter-increment: ep;
+  padding: 12px 14px 12px 46px;
+  border-radius: var(--radius-sm);
   background: var(--panel-2);
   border: 1px solid var(--line);
   cursor: pointer;
   position: relative;
+  font-weight: 500;
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
+
+.checklist li:hover {
+  background: var(--panel-3);
+  border-color: var(--line-2);
+}
+
 .checklist li::before {
-  content: '○';
+  content: '0' counter(ep);
   position: absolute;
   left: 14px;
-  color: var(--muted);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 800;
+  color: #6e6e6e;
 }
+
 .checklist li.done {
   color: var(--muted);
   text-decoration: line-through;
 }
+
 .checklist li.done::before {
   content: '✓';
+  font-size: 15px;
   color: var(--green);
 }
+
 .tip {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #cfe9ff;
+  padding: 12px 15px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  color: #d8d8d8;
   font-size: 13px;
   line-height: 1.5;
 }
+
 .tip.warn {
-  background: rgba(251, 191, 36, 0.08);
-  border-color: rgba(251, 191, 36, 0.25);
+  background: rgba(245, 166, 35, 0.08);
+  border-color: rgba(245, 166, 35, 0.22);
+  border-left: 3px solid var(--amber);
   color: #fde68a;
 }
 
-/* ---------- Form ---------- */
+/* ---------- Formulários & Botões Estilo Netflix ---------- */
 label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
+  color: #b3b3b3;
+  font-size: 12.5px;
+  font-weight: 500;
   flex: 1;
 }
+
 label.check {
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  color: var(--text);
+  color: var(--text-soft);
   font-size: 14px;
+  cursor: pointer;
 }
+
 input,
 textarea,
 select {
-  background: rgba(3, 8, 20, 0.6);
-  border: 1px solid var(--line-2);
+  background: #262626;
+  border: 1px solid #3d3d3d;
   color: var(--text);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  padding: 11px 13px;
   font: inherit;
   outline: none;
-  transition: 0.2s;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
   width: 100%;
 }
-input[type='checkbox'] {
+
+input::placeholder,
+textarea::placeholder {
+  color: #737373;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
   width: auto;
   accent-color: var(--green);
 }
+
 textarea {
   resize: vertical;
   line-height: 1.5;
 }
+
 input:focus,
 textarea:focus,
 select:focus {
+  background: #2c2c2c;
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.15);
+  box-shadow: 0 0 0 2px rgba(28, 248, 116, 0.18);
 }
+
 select option {
-  background: #0b1426;
+  background: #1c1c1c;
+  color: #fff;
 }
+
 .form-row {
   display: flex;
   gap: 12px;
 }
+
 .row {
   display: flex;
   gap: 10px;
@@ -509,113 +962,188 @@ select option {
 
 .btn {
   all: unset;
+  box-sizing: border-box;
   cursor: pointer;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--line-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  background: #2b2b2b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--text);
-  font-weight: 550;
+  font-weight: 650;
+  font-size: 13.5px;
   text-align: center;
-  transition: 0.2s;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
   white-space: nowrap;
 }
+
 .btn:hover {
-  border-color: var(--cyan);
-  transform: translateY(-1px);
+  background: #383838;
+  border-color: rgba(255, 255, 255, 0.32);
 }
+
+.btn:active {
+  transform: scale(0.99);
+}
+
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.42;
   pointer-events: none;
 }
-.btn.primary {
-  background: linear-gradient(135deg, var(--green), var(--green-2));
+
+.btn.primary,
+.btn.nf-play {
+  background: var(--green);
   border-color: transparent;
-  color: #022c14;
-  box-shadow: 0 6px 24px rgba(37, 211, 102, 0.35);
+  color: #060606;
+  font-weight: 800;
+  box-shadow: 0 4px 20px rgba(28, 248, 116, 0.25);
 }
-.btn.primary:hover {
-  box-shadow: 0 8px 30px rgba(37, 211, 102, 0.55);
+
+.btn.primary:hover,
+.btn.nf-play:hover {
+  background: var(--green-hover);
+  box-shadow: 0 6px 26px rgba(28, 248, 116, 0.45);
 }
+
+.btn.nf-play {
+  padding: 12px 24px;
+  font-size: 15px;
+}
+
+.btn.nf-info {
+  padding: 12px 20px;
+  font-size: 14.5px;
+  font-weight: 700;
+  background: rgba(109, 109, 110, 0.42);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+.btn.nf-info:hover {
+  background: rgba(109, 109, 110, 0.62);
+}
+
+.btn.sm {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.btn.lg {
+  padding: 13px 20px;
+  font-size: 15.5px;
+}
+
 .btn.ghost {
   background: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
 }
+.btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
 .btn.danger {
-  color: var(--red);
-  border-color: rgba(248, 113, 113, 0.35);
+  color: #ff6b6d;
+  border-color: rgba(255, 77, 79, 0.38);
 }
+.btn.danger:hover {
+  background: rgba(255, 77, 79, 0.14);
+  border-color: rgba(255, 77, 79, 0.6);
+}
+
 .btn.block {
-  display: block;
+  display: flex;
+  width: 100%;
 }
+
 .icon-btn {
   all: unset;
   cursor: pointer;
   color: var(--muted);
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s ease, background 0.15s ease;
 }
 .icon-btn:hover {
   color: var(--red);
-  background: rgba(248, 113, 113, 0.1);
+  background: rgba(255, 77, 79, 0.12);
 }
 
+/* Abas estilo seletor de categorias da Netflix */
 .tabs {
   display: inline-flex;
   padding: 4px;
   gap: 4px;
-  border-radius: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0f0f0f;
+  border: 1px solid var(--line-2);
   align-self: flex-start;
 }
+
 .tabs button {
   all: unset;
   cursor: pointer;
-  padding: 9px 16px;
-  border-radius: 9px;
+  padding: 8px 15px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-}
-.tabs button.active {
-  background: rgba(37, 211, 102, 0.16);
-  color: var(--text);
+  transition: color 0.16s ease, background 0.16s ease;
 }
 
-/* ---------- QR ---------- */
+.tabs button:hover {
+  color: #ffffff;
+}
+
+.tabs button.active {
+  background: var(--green);
+  color: #060606;
+  font-weight: 800;
+}
+
+/* ---------- Conexão / QR Code / Múltiplos Números ---------- */
 .qr-card {
   flex-direction: row;
   gap: 24px;
   align-items: center;
 }
+
 .qr-frame {
   position: relative;
-  width: 240px;
-  height: 240px;
+  width: 236px;
+  height: 236px;
   flex-shrink: 0;
-  border-radius: 18px;
-  background: rgba(3, 8, 20, 0.7);
-  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: #101010;
+  border: 2px solid var(--line-2);
   display: grid;
   place-items: center;
   overflow: hidden;
-  transform: perspective(700px) rotateY(-8deg);
-  box-shadow: 0 0 40px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
 }
+
 .qr-frame.qr {
-  background: #fff;
+  background: #ffffff;
+  border-color: var(--green);
 }
+
 .qr-frame img {
   width: 92%;
   image-rendering: pixelated;
 }
+
 .qr-frame.qr .scanline {
   position: absolute;
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  background: linear-gradient(90deg, transparent, var(--green-2), transparent);
   box-shadow: 0 0 14px var(--green);
   animation: scan 2.2s linear infinite;
 }
+
 @keyframes scan {
   from {
     top: 0;
@@ -624,65 +1152,86 @@ select option {
     top: 100%;
   }
 }
+
 .qr-ok {
-  font-size: 90px;
+  font-size: 88px;
   color: var(--green);
   text-shadow: 0 0 30px var(--green);
 }
+
 .qr-empty {
-  font-size: 48px;
+  font-size: 46px;
   color: var(--line-2);
   letter-spacing: 0.2em;
 }
+
 .qr-info h2 {
   margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
 }
+
 .qr-info ol {
   padding-left: 18px;
   color: var(--muted);
-  line-height: 1.9;
+  line-height: 1.85;
 }
-/* ---------- Vários números ---------- */
+
 .num-resumo {
   margin: 4px 0 0;
 }
+
 .numeros {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 14px;
 }
+
 .num-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: 14px;
+  gap: 7px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
   background: var(--panel-2);
   border: 1px solid var(--line);
   min-width: 0;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
+
+.num-card:not(.wide):hover {
+  transform: translateY(-2px);
+  border-color: var(--line-2);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+
 .num-card.connected {
-  border-color: rgba(37, 211, 102, 0.35);
+  border-color: rgba(28, 248, 116, 0.4);
 }
+
 .num-card.wide {
   grid-column: 1 / -1;
   flex-direction: row;
   align-items: center;
   gap: 28px;
-  padding: 20px;
+  padding: 22px;
+  background: #1b1b1b;
   border-color: var(--line-2);
 }
+
 .num-top {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .num-top small {
   margin-left: auto;
 }
 .num-fone {
-  font-size: 17px;
+  font-size: 18px;
+  font-weight: 750;
   letter-spacing: 0.01em;
 }
 .num-card .error {
@@ -690,12 +1239,12 @@ select option {
   line-height: 1.4;
 }
 .num-card .row {
-  margin-top: auto; /* botões alinhados no rodapé, mesmo com cartões de alturas diferentes */
-  padding-top: 6px;
+  margin-top: auto;
+  padding-top: 8px;
 }
 .num-card .btn {
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .num-card.connected .dot {
   background: var(--green);
@@ -710,7 +1259,6 @@ select option {
   color: var(--red);
 }
 
-/* novo número: escolher código ou QR */
 .num-card.wide.novo-numero {
   flex-direction: column;
   align-items: stretch;
@@ -740,7 +1288,7 @@ select option {
   min-width: 0;
 }
 .num-card .campo-numero .btn {
-  padding: 8px 12px;
+  padding: 8px 14px;
 }
 .ou-codigo {
   display: flex;
@@ -749,28 +1297,27 @@ select option {
   margin: 4px 0 8px;
 }
 
-/* código de pareamento (8 letras para digitar no celular) */
 .pair-code {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
   padding: 22px 18px;
-  border-radius: 18px;
-  background: rgba(3, 8, 20, 0.7);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 0 40px rgba(37, 211, 102, 0.15);
+  border-radius: var(--radius);
+  background: #111111;
+  border: 1px solid rgba(28, 248, 116, 0.35);
+  box-shadow: 0 0 36px rgba(28, 248, 116, 0.12);
 }
 .pair-code span {
   display: grid;
   place-items: center;
   width: 40px;
   height: 54px;
-  border-radius: 10px;
-  background: var(--panel-2);
-  border: 1px solid rgba(37, 211, 102, 0.45);
-  font: 700 28px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  color: #eafff2;
+  border-radius: 6px;
+  background: #222222;
+  border: 1px solid rgba(28, 248, 116, 0.5);
+  font: 800 26px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color: var(--green);
   user-select: all;
 }
 .pair-code i {
@@ -794,11 +1341,12 @@ select option {
   }
 }
 
-/* ---------- Tabela ---------- */
+/* ---------- Tabelas & Contatos ---------- */
 .toolbar {
   display: flex;
   gap: 12px;
   align-items: center;
+  flex-wrap: wrap;
 }
 .toolbar .search {
   max-width: 360px;
@@ -806,58 +1354,70 @@ select option {
 .toolbar select {
   max-width: 220px;
 }
+
 .table-wrap {
   max-height: 520px;
   overflow: auto;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid var(--line);
+  background: #141414;
 }
+
 table {
   width: 100%;
   border-collapse: collapse;
 }
+
 th,
 td {
   text-align: left;
-  padding: 10px 14px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--line);
 }
+
 th {
   position: sticky;
   top: 0;
-  background: #0b1630;
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 12px;
+  background: #1f1f1f;
+  color: #b3b3b3;
+  font-weight: 700;
+  font-size: 11.5px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   z-index: 1;
 }
+
 tr:hover td {
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 255, 255, 0.035);
 }
+
 tr.dim td {
-  opacity: 0.45;
+  opacity: 0.42;
 }
+
 td.right {
   text-align: right;
 }
+
 .tag {
   display: inline-block;
   padding: 2px 9px;
   margin: 2px 4px 2px 0;
-  border-radius: 20px;
-  font-size: 12px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  color: #bae6fd;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(28, 248, 116, 0.11);
+  border: 1px solid rgba(28, 248, 116, 0.28);
+  color: #8affb8;
   cursor: default;
 }
+
 .empty {
-  padding: 30px;
+  padding: 36px 24px;
   text-align: center;
   color: var(--muted);
 }
+
 .switch {
   position: relative;
   display: inline-block;
@@ -874,7 +1434,7 @@ td.right {
   position: absolute;
   inset: 0;
   border-radius: 22px;
-  background: rgba(248, 113, 113, 0.35);
+  background: #3a3a3a;
   transition: 0.2s;
   cursor: pointer;
 }
@@ -890,13 +1450,13 @@ td.right {
   transition: 0.2s;
 }
 .switch input:checked + span {
-  background: var(--green);
+  background: var(--green-2);
 }
 .switch input:checked + span::before {
   transform: translateX(16px);
 }
 
-/* ---------- Campanhas ---------- */
+/* ---------- Campanhas (Cards de Episódio / Transmissão Estilo Netflix) ---------- */
 .chips {
   display: flex;
   gap: 6px;
@@ -906,15 +1466,32 @@ td.right {
   all: unset;
   cursor: pointer;
   font-size: 12px;
+  font-weight: 600;
   padding: 4px 10px;
-  border-radius: 20px;
-  border: 1px dashed var(--line-2);
-  color: var(--muted);
+  border-radius: 4px;
+  background: #202020;
+  border: 1px solid var(--line-2);
+  color: #bcbcbc;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 .chips button:hover {
   color: var(--green);
   border-color: var(--green);
+  background: rgba(28, 248, 116, 0.08);
 }
+
+.chips .chip-link {
+  border-color: rgba(28, 248, 116, 0.45);
+  color: var(--green);
+}
+
+.chips button.on {
+  border-color: var(--green);
+  color: #060606;
+  font-weight: 800;
+  background: var(--green);
+}
+
 .file-pick {
   display: flex;
   gap: 8px;
@@ -927,17 +1504,18 @@ td.right {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .phone-preview {
   background:
-    radial-gradient(circle at 20% 20%, rgba(37, 211, 102, 0.08), transparent 40%),
-    #0b141a;
-  border-radius: 18px;
-  border: 1px solid var(--line);
+    radial-gradient(circle at 20% 20%, rgba(28, 248, 116, 0.08), transparent 45%),
+    #0e1512;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-2);
   padding: 18px;
-  min-height: 170px;
+  min-height: 175px;
   margin-bottom: 12px;
-  transform: perspective(900px) rotateY(-4deg);
 }
+
 .bubble {
   background: #005c4b;
   color: #e9edef;
@@ -948,7 +1526,7 @@ td.right {
   white-space: pre-wrap;
   position: relative;
   line-height: 1.45;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 .bubble small {
   position: absolute;
@@ -957,75 +1535,104 @@ td.right {
   font-size: 10px;
   color: #8eb8ae;
 }
+
 .media-ph {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
   padding: 18px 10px;
   margin-bottom: 6px;
   text-align: center;
 }
+
 .campaigns {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.campaign.running {
-  border-color: rgba(37, 211, 102, 0.45);
-  box-shadow: 0 0 30px rgba(37, 211, 102, 0.12);
+
+.campaign {
+  border-left: 3px solid rgba(255, 255, 255, 0.14);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
+.campaign:hover {
+  border-color: var(--line-2);
+  border-left-color: var(--green);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.campaign.running {
+  border-color: rgba(28, 248, 116, 0.45);
+  border-left: 4px solid var(--green);
+  box-shadow: 0 0 32px rgba(28, 248, 116, 0.12);
+}
+
 .camp-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 12px;
 }
+
 .badge {
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.05);
 }
 .badge.running {
-  color: var(--green);
+  color: #060606;
+  background: var(--green);
   border-color: var(--green);
-  animation: blink 1.4s infinite;
 }
 .badge.paused {
   color: var(--amber);
-  border-color: var(--amber);
+  border-color: rgba(245, 166, 35, 0.5);
+  background: rgba(245, 166, 35, 0.1);
 }
 .badge.done {
-  color: var(--cyan);
-  border-color: var(--cyan);
+  color: var(--green);
+  border-color: rgba(28, 248, 116, 0.4);
+  background: rgba(28, 248, 116, 0.1);
 }
 .badge.cancelled {
   color: var(--red);
-  border-color: var(--red);
+  border-color: rgba(255, 77, 79, 0.45);
+  background: rgba(255, 77, 79, 0.1);
 }
+
 .camp-stats {
   display: flex;
   gap: 18px;
   flex-wrap: wrap;
   font-size: 13px;
 }
+
 .log {
   max-height: 280px;
   overflow: auto;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid var(--line);
+  background: #121212;
   font-size: 12.5px;
 }
 .log-row {
   display: grid;
   grid-template-columns: 80px 1.2fr 1.2fr 100px 2fr;
   gap: 10px;
-  padding: 7px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line);
 }
 .log-row.sent span:nth-child(4) {
   color: var(--green);
+  font-weight: 700;
 }
 .log-row.failed span:nth-child(4) {
   color: var(--red);
+  font-weight: 700;
 }
 .log-row.invalid span:nth-child(4) {
   color: var(--amber);
@@ -1034,93 +1641,120 @@ td.right {
 /* ---------- Toasts ---------- */
 .toasts {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  right: 22px;
+  bottom: 22px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   z-index: 100;
 }
 .toast {
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: rgba(12, 20, 40, 0.92);
+  padding: 13px 16px;
+  border-radius: 6px;
+  background: #1c1c1c;
   border: 1px solid var(--line-2);
-  max-width: 380px;
-  animation: enter 0.25s ease;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  border-left: 4px solid var(--green);
+  max-width: 390px;
+  animation: enter 0.22s ease;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
 }
 .toast.ok {
-  border-color: var(--green);
+  border-left-color: var(--green);
 }
 .toast.err {
-  border-color: var(--red);
-  color: #fecaca;
+  border-left-color: var(--red);
+  color: #ffd6d6;
 }
 
-/* ---------- Login ---------- */
-.login-wrap {
+/* ---------- Tela de Login Estilo Netflix ---------- */
+.login-screen {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 48px 16px 16px;
-  -webkit-app-region: no-drag;
-}
-.login {
-  width: min(400px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  text-align: center;
-  padding: 32px 28px;
+}
+
+.nf-login-top {
+  height: 68px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 152px 0 36px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.88) 0%, transparent 100%);
+  -webkit-app-region: drag;
+}
+
+.login-wrap {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px 16px 48px;
+  -webkit-app-region: no-drag;
+}
+
+.login {
+  width: min(430px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 42px 46px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85);
   animation: enter 0.35s ease;
 }
-.login h1 {
-  margin: 4px 0 0;
-  font-size: 22px;
-  letter-spacing: 0.04em;
+
+.login-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 4px;
 }
+
+.nf-eyebrow {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--green);
+  margin-bottom: 3px;
+}
+
+.login h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
 .login p {
   margin: 0;
 }
+
 .login form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   text-align: left;
-  margin-top: 8px;
 }
-.login .small {
+
+.login input {
+  height: 46px;
+  background: #2b2b2b;
+  border-color: #404040;
+  font-size: 14.5px;
+}
+
+.login-note {
   text-align: center;
+  margin-top: 6px !important;
+  line-height: 1.45;
 }
 
-/* ---------- Usuário logado (barra lateral) ---------- */
-.user-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-}
-.user-chip b {
-  display: block;
-  font-size: 13px;
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.user-chip small {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-/* ---------- Equipe ---------- */
+/* ---------- Equipe & Configurações ---------- */
 .members {
   display: flex;
   flex-direction: column;
@@ -1131,8 +1765,8 @@ td.right {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  padding: 10px 13px;
+  border-radius: 6px;
   background: var(--panel-2);
   border: 1px solid var(--line);
 }
@@ -1167,43 +1801,27 @@ fieldset:disabled {
   gap: 12px;
 }
 
-/* ---------- Efeitos visuais ----------
-   O desfoque ("vidro") por cima do 3D animado é o efeito mais pesado da tela:
-   só fica ligado no modo "Completo" (Configurações → Desempenho). */
+/* ---------- Perfis de Desempenho Visual ---------- */
 body.fx-completo {
-  --panel: rgba(12, 20, 40, 0.62);
+  --panel: rgba(24, 24, 24, 0.82);
 }
-body.fx-completo .glass {
-  backdrop-filter: blur(14px) saturate(140%);
-}
-body.fx-completo .tabs {
-  backdrop-filter: blur(12px);
-}
-body.fx-completo .toast {
-  backdrop-filter: blur(10px);
-}
-/* Animações infinitas fazem o Windows redesenhar a tela inteira o tempo todo (pesado em 2K/4K).
-   Leve: o logo para de flutuar e os pontos de status piscam em "liga/desliga" (2 mudanças por segundo).
-   Desligado: nada decorativo se mexe (o indicador de carregamento continua). */
-body.fx-leve .logo-badge,
-body.fx-desligado .logo-badge {
-  animation: none;
+body.fx-completo .glass,
+body.fx-completo .nf-header.scrolled,
+body.fx-completo .login {
+  backdrop-filter: blur(14px) saturate(130%);
 }
 body.fx-leve .pill .dot,
 body.fx-leve .num-card .dot,
-body.fx-leve .dot.pulse,
-body.fx-leve .badge.running {
+body.fx-leve .dot.pulse {
   animation-timing-function: steps(1, end);
 }
 body.fx-desligado .pill .dot,
 body.fx-desligado .num-card .dot,
 body.fx-desligado .dot.pulse,
-body.fx-desligado .badge.running,
 body.fx-desligado .qr-frame .scanline {
   animation: none;
 }
 
-/* ---------- Opções de desempenho ---------- */
 .fx-options {
   display: grid;
   gap: 8px;
@@ -1212,8 +1830,8 @@ body.fx-desligado .qr-frame .scanline {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 11px 13px;
+  border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--panel-2);
   cursor: pointer;
@@ -1222,6 +1840,7 @@ body.fx-desligado .qr-frame .scanline {
 }
 .fx-option.active {
   border-color: var(--green);
+  background: rgba(28, 248, 116, 0.08);
   box-shadow: 0 0 0 1px var(--green) inset;
 }
 .fx-option small {
@@ -1231,17 +1850,17 @@ body.fx-desligado .qr-frame .scanline {
   margin-top: 2px;
 }
 
-/* ---------- Anexo da campanha ---------- */
+/* ---------- Anexo da Campanha & Prévia ---------- */
 .dropzone {
   border: 1.5px dashed var(--line-2);
-  border-radius: 12px;
-  background: rgba(3, 8, 20, 0.35);
+  border-radius: 6px;
+  background: #121212;
   transition: border-color 0.15s ease, background 0.15s ease;
   margin: 12px 0;
 }
 .dropzone.over {
   border-color: var(--green);
-  background: rgba(37, 211, 102, 0.08);
+  background: rgba(28, 248, 116, 0.08);
 }
 .dz-empty {
   all: unset;
@@ -1260,7 +1879,7 @@ body.fx-desligado .qr-frame .scanline {
 .dz-empty:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
-  border-radius: 12px;
+  border-radius: 6px;
 }
 .dz-ico {
   font-size: 26px;
@@ -1283,7 +1902,7 @@ body.fx-desligado .qr-frame .scanline {
   width: 56px;
   height: 56px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 6px;
   flex: none;
 }
 .media-ico {
@@ -1292,7 +1911,7 @@ body.fx-desligado .qr-frame .scanline {
   display: grid;
   place-items: center;
   font-size: 26px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--panel-2);
   flex: none;
 }
@@ -1312,7 +1931,6 @@ body.fx-desligado .qr-frame .scanline {
   font-size: 12px;
 }
 
-/* imagem no balão do WhatsApp (prévia) */
 .bubble.com-imagem {
   padding-top: 4px;
 }
@@ -1328,13 +1946,6 @@ body.fx-desligado .qr-frame .scanline {
   text-align: center;
 }
 
-/* botão do link de autocontratação */
-.chips .chip-link {
-  border-color: rgba(201, 162, 74, 0.6);
-  color: #e8c877;
-}
-
-/* ---------- Formato da mensagem / cartão clicável ---------- */
 .formato {
   display: flex;
   align-items: center;
@@ -1346,15 +1957,15 @@ body.fx-desligado .qr-frame .scanline {
   font-size: 12px;
 }
 .formato .tabs button {
-  font-size: 13px;
+  font-size: 12.5px;
   padding: 7px 12px;
 }
+
 .bubble.com-cartao {
   padding-top: 4px;
 }
-/* cartão de prévia de link, como o WhatsApp desenha */
 .wa-card {
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(0, 0, 0, 0.25);
   border-radius: 6px;
   overflow: hidden;
   margin-bottom: 6px;
@@ -1384,7 +1995,6 @@ body.fx-desligado .qr-frame .scanline {
   font-size: 11.5px;
   color: rgba(233, 237, 239, 0.55);
 }
-/* formato botão (experimental): botão embaixo do balão, como o WhatsApp desenha */
 .bubble.com-botao {
   padding-bottom: 0;
   overflow: hidden;
@@ -1404,6 +2014,7 @@ body.fx-desligado .qr-frame .scanline {
   font-weight: 600;
   white-space: normal;
 }
+
 /* ---------- SMS ---------- */
 .formato.canal {
   margin-top: 0;
@@ -1417,7 +2028,7 @@ body.fx-desligado .qr-frame .scanline {
   color: var(--amber);
 }
 .bubble.sms-bubble {
-  background: #2a3942;
+  background: #2b2b2b;
   border-radius: 14px 14px 4px 14px;
 }
 .sms-card .form-row {
@@ -1435,7 +2046,8 @@ body.fx-desligado .qr-frame .scanline {
 }
 .sms-avancado {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
+  background: #141414;
   padding: 10px 14px;
   display: flex;
   flex-direction: column;
@@ -1448,6 +2060,7 @@ body.fx-desligado .qr-frame .scanline {
   cursor: pointer;
   color: var(--muted);
   font-size: 13px;
+  font-weight: 600;
 }
 .sms-avancado > * + * {
   margin-top: 10px;
@@ -1455,11 +2068,12 @@ body.fx-desligado .qr-frame .scanline {
 .passos {
   margin: 6px 0 8px;
   padding-left: 20px;
-  line-height: 1.6;
+  line-height: 1.65;
+  color: #cccccc;
 }
 .sms-auth {
   border: 1px dashed var(--line-2);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 10px 14px 14px;
   margin: 0;
   display: flex;
@@ -1489,12 +2103,16 @@ textarea.mono {
 }
 .tag-exp {
   font-size: 10px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   margin-left: 4px;
-  border-radius: 6px;
-  background: rgba(251, 191, 36, 0.18);
+  border-radius: 3px;
+  background: rgba(245, 166, 35, 0.22);
   color: var(--amber);
   vertical-align: middle;
+}
+.tabs button.active .tag-exp {
+  background: rgba(0, 0, 0, 0.22);
+  color: #060606;
 }
 .teste-envio {
   display: flex;
@@ -1515,26 +2133,26 @@ textarea.mono {
   word-break: break-all;
 }
 
-/* ---------- Aviso de atualização (topo da tela) ---------- */
+/* ---------- Banner de Atualização ---------- */
 .update-banner {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  max-width: 1200px;
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: rgba(10, 40, 24, 0.95);
+  max-width: 1320px;
+  margin: 0 auto 18px;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: #122117;
   border: 1px solid var(--green);
-  box-shadow: 0 8px 30px rgba(37, 211, 102, 0.25);
-  font-size: 15px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  font-size: 14.5px;
 }
 
-/* ---------- Separação de números ---------- */
+/* ---------- Separação de Números ---------- */
 .sep-topo h3 {
   margin: 0;
 }
@@ -1556,14 +2174,9 @@ textarea.mono {
 }
 .sep-tels > span {
   display: block;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
   margin-bottom: 6px;
-}
-.chips button.on {
-  border-color: var(--green);
-  color: var(--text);
-  background: rgba(37, 211, 102, 0.14);
 }
 .sep-crit {
   display: flex;
@@ -1574,7 +2187,7 @@ textarea.mono {
   font-size: 13px;
 }
 .sep-crit input {
-  width: 80px;
+  width: 86px;
 }
 .sep-fixos {
   margin: 4px 0 8px;
@@ -1589,20 +2202,21 @@ textarea.mono {
 }
 .sep-kpis > div {
   flex: 1;
-  min-width: 140px;
-  padding: 12px 16px;
-  border-radius: 12px;
+  min-width: 150px;
+  padding: 14px 18px;
+  border-radius: 6px;
   background: var(--panel-2);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
 }
 .sep-kpis strong {
-  font-size: 26px;
+  font-size: 28px;
+  font-weight: 800;
 }
 .sep-kpis span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .sep-kpis .ok strong {
   color: var(--green);
@@ -1631,12 +2245,12 @@ textarea.mono {
 }
 td.ok {
   color: var(--green);
+  font-weight: 600;
 }
 td.bad {
   color: var(--red);
 }
-/* critérios fixos da separação: marcados, mas não "concluídos" (sem risco) */
 .checklist.sep-fixos li.done {
   text-decoration: none;
-  color: var(--text);
+  color: var(--text-soft);
 }

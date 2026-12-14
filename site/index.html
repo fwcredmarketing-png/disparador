@@ -4,19 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Sistema de Disparo • FW Cred</title>
-    <meta name="description" content="Download do Sistema de Disparo da FW Cred para Windows." />
+    <title>Sistema de Disparo</title>
+    <meta name="description" content="Download do Sistema de Disparo para Windows." />
     <link rel="icon" href="/logo.png" />
     <style>
       :root {
-        --bg: #050814;
-        --panel: rgba(12, 20, 40, 0.72);
-        --line: rgba(120, 180, 255, 0.14);
-        --text: #e6f1ff;
-        --muted: #8ba3c7;
-        --green: #25d366;
-        --green-2: #1fb457;
-        --gold: #c9a24a;
+        --bg: #141414;
+        --panel: rgba(0, 0, 0, 0.82);
+        --line: rgba(255, 255, 255, 0.1);
+        --text: #ffffff;
+        --muted: #a3a3a3;
+        --green: #1cf874;
+        --green-hover: #42ff8d;
       }
       * {
         box-sizing: border-box;
@@ -28,11 +27,11 @@
       }
       body {
         background:
-          radial-gradient(900px 600px at 80% 10%, rgba(201, 162, 74, 0.12), transparent 60%),
-          radial-gradient(1100px 800px at 20% 90%, #0b1a35 0%, var(--bg) 65%);
+          radial-gradient(850px 500px at 80% 15%, rgba(28, 248, 116, 0.14), transparent 62%),
+          radial-gradient(900px 700px at 15% 90%, #0b0b0b 0%, var(--bg) 65%);
         background-color: var(--bg);
         color: var(--text);
-        font-family: 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+        font-family: 'Segoe UI Variable Display', 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
         display: grid;
         place-items: center;
         min-height: 100vh;
@@ -42,25 +41,31 @@
         width: min(520px, 100%);
         background: var(--panel);
         border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 36px 28px 28px;
+        border-radius: 10px;
+        padding: 40px 32px 30px;
         text-align: center;
         backdrop-filter: blur(14px);
-        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8);
       }
       .logo {
-        width: 104px;
-        height: 104px;
+        width: 96px;
+        height: 96px;
         border-radius: 50%;
-        background: #fff;
-        box-shadow:
-          0 0 0 3px rgba(201, 162, 74, 0.6),
-          0 0 44px rgba(201, 162, 74, 0.35);
+        filter: drop-shadow(0 0 28px rgba(28, 248, 116, 0.4));
+      }
+      .eyebrow {
+        display: block;
+        margin-top: 16px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.24em;
+        color: var(--green);
       }
       h1 {
-        margin: 18px 0 4px;
-        font-size: 26px;
-        letter-spacing: 0.02em;
+        margin: 6px 0 4px;
+        font-size: 28px;
+        font-weight: 850;
+        letter-spacing: -0.02em;
       }
       .sub {
         margin: 0 0 26px;
@@ -72,22 +77,23 @@
         justify-content: center;
         gap: 10px;
         width: 100%;
-        padding: 16px 20px;
-        border-radius: 14px;
-        background: linear-gradient(180deg, var(--green), var(--green-2));
-        color: #04210f;
-        font-size: 17px;
-        font-weight: 700;
+        padding: 15px 20px;
+        border-radius: 4px;
+        background: var(--green);
+        color: #060606;
+        font-size: 16px;
+        font-weight: 800;
         text-decoration: none;
-        box-shadow: 0 10px 30px rgba(37, 211, 102, 0.3);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        box-shadow: 0 8px 28px rgba(28, 248, 116, 0.28);
+        transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
       }
       .btn:hover {
+        background: var(--green-hover);
         transform: translateY(-1px);
-        box-shadow: 0 14px 36px rgba(37, 211, 102, 0.4);
+        box-shadow: 0 12px 34px rgba(28, 248, 116, 0.45);
       }
       .btn:focus-visible {
-        outline: 3px solid var(--gold);
+        outline: 3px solid var(--green);
         outline-offset: 3px;
       }
       .meta {
@@ -103,32 +109,33 @@
         counter-reset: passo;
         text-align: left;
         display: grid;
-        gap: 12px;
+        gap: 10px;
       }
       li {
         counter-increment: passo;
         position: relative;
         padding: 12px 14px 12px 50px;
-        border-radius: 12px;
+        border-radius: 6px;
         border: 1px solid var(--line);
-        background: rgba(20, 32, 60, 0.45);
+        background: #1c1c1c;
         line-height: 1.45;
         font-size: 14px;
+        color: #d4d4d4;
       }
       li::before {
-        content: counter(passo);
+        content: '0' counter(passo);
         position: absolute;
         left: 14px;
         top: 12px;
         width: 24px;
         height: 24px;
-        border-radius: 50%;
+        border-radius: 4px;
         display: grid;
         place-items: center;
-        font-size: 13px;
-        font-weight: 700;
-        color: #1a1405;
-        background: var(--gold);
+        font-size: 11.5px;
+        font-weight: 900;
+        color: #060606;
+        background: var(--green);
       }
       li b {
         color: #fff;
@@ -143,9 +150,10 @@
   </head>
   <body>
     <main>
-      <img src="/logo.png" class="logo" alt="FW Cred" width="104" height="104" />
+      <img src="/logo.png" class="logo" alt="Logo da Empresa" width="96" height="96" />
+      <span class="eyebrow">DISPARO STUDIO</span>
       <h1>Sistema de Disparo</h1>
-      <p class="sub">FW Cred • uso interno da equipe</p>
+      <p class="sub">Uso exclusivo da equipe</p>
 
       <a class="btn" href="/baixar">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">

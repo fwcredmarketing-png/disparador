@@ -94,7 +94,10 @@ export default function Conexao({ wa }: { wa: WaOverview }) {
         <>
           <section className="card glass">
             <div>
-              <h3>Números de WhatsApp</h3>
+              <div className="card-head-inline">
+                <span className="nf-top10">CHIPS</span>
+                <h3>Números de WhatsApp</h3>
+              </div>
               <p className="muted small num-resumo">
                 {wa.online} de {numeros.length} {numeros.length === 1 ? 'conectado' : 'conectados'} • sem limite de
                 números
@@ -242,7 +245,10 @@ function SmsCard({ inicial, salvar }: { inicial: SmsConfig; salvar: (c: SmsConfi
   return (
     <section className="card glass sms-card">
       <div className="sms-topo">
-        <h3>✉️ Disparo de SMS</h3>
+        <div className="card-head-inline">
+          <span className="nf-top10">SMS</span>
+          <h3>Disparo de SMS</h3>
+        </div>
         <span className={pronto ? 'ok small' : 'muted small'}>{pronto ? '✓ Configurado' : 'Não configurado'}</span>
       </div>
       <p className="muted">
