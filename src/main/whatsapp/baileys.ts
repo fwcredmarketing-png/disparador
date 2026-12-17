@@ -6,6 +6,7 @@ import { nativeImage } from 'electron'
 import pino from 'pino'
 import type { WaStatus } from '@shared/types'
 import { InvalidNumberError, mimeFromPath, type SendContent, type WaProvider } from './provider'
+import { montarInterativa, textoRecebido } from './interativa'
 import { randomBetween } from '../utils'
 import { temSessao } from '../store'
 
@@ -38,7 +39,7 @@ export class BaileysProvider extends EventEmitter implements WaProvider {
   /** Conexão por código: número que vai receber o código (em vez de ler o QR). */
   private pairPhone: string | null = null
   private lastQr: string | undefined
-  /** Imagens do botão já enviadas ao WhatsApp (reaproveitadas por 30 min, como no cartão). */
+  /** Imagens das mensagens com botões já enviadas ao WhatsApp (reaproveitadas por 30 min, como no cartão). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private imagensBotao = new Map<string, { image: any; em: number }>()
   /** Cartões já montados (a imagem do cartão sobe uma vez e é reaproveitada por 30 min). */
@@ -265,8 +266,7 @@ export class BaileysProvider extends EventEmitter implements WaProvider {
       for (const m of messages) {
         if (m.key.fromMe) continue
         // conversas com mensagens temporárias trazem o texto dentro de outro envelope
-        const c = b.normalizeMessageContent(m.message)
-        const text = c?.conversation ?? c?.extendedTextMessage?.text ?? ''
+        const text = textoRecebido(b.normalizeMessageContent(m.message))
         if (!text) continue
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const k = m.key as any
@@ -350,74 +350,26 @@ export class BaileysProvider extends EventEmitter implements WaProvider {
     return preview
   }
 
-  /**
-   * EXPERIMENTAL — botão de verdade pelo QR Code ("mensagem interativa" com botão de link).
-   * O WhatsApp só libera esse tipo de mensagem oficialmente para a API da Meta; aqui ela é montada
-   * como o app oficial de empresas monta (nós "biz" + "bot"). Pode não aparecer em alguns aparelhos,
-   * pode parar de funcionar numa atualização do WhatsApp e aumenta o risco de bloqueio do número.
-   */
-  static montarBotao(
-    text: string,
-    btn: NonNullable<SendContent['button']>,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    imageMessage?: any
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ): { content: any; nodes: any[] } {
-    return {
-      content: {
-        interactiveMessage: {
-          header: imageMessage
-            ? { title: '', hasMediaAttachment: true, imageMessage }
-            : { title: '', hasMediaAttachment: false },
-          body: { text },
-          footer: { text: '' },
-          nativeFlowMessage: {
-            buttons: [
-              {
-                name: 'cta_url',
-                buttonParamsJson: JSON.stringify({ display_text: btn.text, url: btn.url, merchant_url: btn.url })
-              }
-            ],
-            messageParamsJson: ''
-          }
-        }
-      },
-      nodes: [
-        {
-          tag: 'biz',
-          attrs: {},
-          content: [
-            {
-              tag: 'interactive',
-              attrs: { type: 'native_flow', v: '1' },
-              content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }]
-            }
-          ]
-        },
-        { tag: 'bot', attrs: { biz_bot: '1' } } // conversa individual
-      ]
-    }
-  }
-
-  private async enviarBotao(jid: string, text: string, btn: NonNullable<SendContent['button']>): Promise<void> {
+  /** Mensagem com botões (experimental: ver interativa.ts). */
+  private async enviarInterativa(jid: string, text: string, m: NonNullable<SendContent['interactive']>): Promise<void> {
     const b = await import('@whiskeysockets/baileys')
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let image: any
-    if (btn.imagePath) {
-      const pronta = this.imagensBotao.get(btn.imagePath)
+    if (m.imagePath) {
+      const pronta = this.imagensBotao.get(m.imagePath)
       if (pronta && Date.now() - pronta.em < 30 * 60_000) image = pronta.image
       else {
-        const buf = await readFile(btn.imagePath)
-        const { mime } = mimeFromPath(btn.imagePath)
+        const buf = await readFile(m.imagePath)
+        const { mime } = mimeFromPath(m.imagePath)
         const r = await b.prepareWAMessageMedia(
           { image: buf, mimetype: mime, ...miniatura(buf, 32) },
           { upload: this.sock.waUploadToServer }
         )
         image = r.imageMessage
-        this.imagensBotao.set(btn.imagePath, { image, em: Date.now() })
+        this.imagensBotao.set(m.imagePath, { image, em: Date.now() })
       }
     }
-    const { content, nodes } = BaileysProvider.montarBotao(text, btn, image)
+    const { content, nodes } = montarInterativa({ ...m, text }, image)
     const msg = b.generateWAMessageFromContent(jid, content, { userJid: this.sock.user?.id })
     await this.sock.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: nodes })
   }
@@ -440,8 +392,8 @@ export class BaileysProvider extends EventEmitter implements WaProvider {
       }
     }
 
-    if (content.button) {
-      await this.enviarBotao(jid, content.text, content.button)
+    if (content.interactive) {
+      await this.enviarInterativa(jid, content.text, content.interactive)
       return
     }
 

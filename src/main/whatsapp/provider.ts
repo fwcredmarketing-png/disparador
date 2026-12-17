@@ -1,5 +1,6 @@
 import type { EventEmitter } from 'events'
 import type { CloudTemplate, WaStatus } from '@shared/types'
+import type { Interativa } from './interativa'
 
 export interface SendContent {
   text: string
@@ -7,8 +8,8 @@ export interface SendContent {
   template?: CloudTemplate & { params: string[] }
   /** Cartão clicável: o texto leva o link e o WhatsApp mostra o cartão com imagem, título e descrição. */
   card?: { url: string; title: string; description: string; imagePath?: string }
-  /** Botão (experimental): imagem opcional + texto + botão que abre o link. */
-  button?: { text: string; url: string; imagePath?: string }
+  /** Mensagem com botões (experimental): imagem opcional + título + texto (o de cima) + rodapé + botões. */
+  interactive?: Omit<Interativa, 'text'> & { imagePath?: string }
 }
 
 export interface IncomingMessage {

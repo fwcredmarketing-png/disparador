@@ -9,6 +9,8 @@ import type {
   WaOverview
 } from '@shared/types'
 import { contarSms, ehCelular, INTERVALO_CELULAR, semAcentos, smsConfigurado } from '@shared/sms'
+import { abreLinkDaEquipe, TEXTO_COM_BOTOES_MAX, TITULO_MAX } from '@shared/botoes'
+import { EditorBotoes, PreviaBotoes } from '../Botoes'
 import { fmtDate, fmtPhone, useAction, useToast } from '../lib'
 
 const STATUS: Record<CampaignSummary['status'], string> = {
@@ -37,7 +39,9 @@ const empty: CampaignInput = {
   format: 'imagem',
   cardTitle: 'Simule seu crédito agora',
   cardDescription: 'Toque aqui e faça sua simulação • FW Cred',
-  buttonText: 'Simular agora'
+  title: '',
+  footer: '',
+  buttons: [{ type: 'link', text: 'Simular agora' }]
 }
 
 /** Domínio do link, como o WhatsApp mostra no cartão (ex.: fwcred.com.br). */
@@ -139,10 +143,12 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
 
   const set = <K extends keyof CampaignInput>(k: K, v: CampaignInput[K]) => setForm((f) => ({ ...f, [k]: v }))
   const pv = useMemo(() => preview(form.message, link), [form.message, link])
-  const usaLink = /\{link\}/i.test(form.message)
   const sms = form.channel === 'sms'
   const cartao = !sms && form.format === 'cartao'
   const botao = !sms && form.format === 'botao'
+  const botoes = form.buttons ?? []
+  const usaLink = (botao ? [form.message, form.title, form.footer] : [form.message]).some((t) => /\{link\}/i.test(t ?? ''))
+  const botaoUsaLink = botao && botoes.some(abreLinkDaEquipe)
   const smsOk = smsConfigurado(s?.sms)
   const podeEnviar = sms ? smsOk : wa.online > 0
   // SMS: texto final (com aviso de descadastro e sem acentos, se configurado) e quantas partes ocupa
@@ -265,9 +271,43 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
                 Nome da campanha
                 <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Promoção de novembro" />
               </label>
+              {!sms && (
+                <div className="formato">
+                  <span>Formato da mensagem</span>
+                  <div className="tabs">
+                    <button className={!cartao && !botao ? 'active' : ''} onClick={() => set('format', 'imagem')}>
+                      🖼️ Imagem + texto
+                    </button>
+                    <button className={cartao ? 'active' : ''} onClick={() => set('format', 'cartao')}>
+                      🔗 Cartão clicável
+                    </button>
+                    {wa.provider === 'baileys' && (
+                      <button className={botao ? 'active' : ''} onClick={() => set('format', 'botao')}>
+                        🔘 Com botões <small className="tag-exp">experimental</small>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+              {botao && (
+                <label>
+                  Título (opcional)
+                  <input
+                    value={form.title ?? ''}
+                    maxLength={TITULO_MAX}
+                    onChange={(e) => set('title', e.target.value)}
+                    placeholder="Seu crédito foi pré-aprovado"
+                  />
+                </label>
+              )}
               <label>
                 Mensagem
-                <textarea rows={7} value={form.message} onChange={(e) => set('message', e.target.value)} />
+                <textarea
+                  rows={7}
+                  value={form.message}
+                  maxLength={botao ? TEXTO_COM_BOTOES_MAX : undefined}
+                  onChange={(e) => set('message', e.target.value)}
+                />
               </label>
               <div className="chips">
                 <button onClick={() => insert('{nome}')}>{'{nome}'}</button>
@@ -287,11 +327,11 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
                   </>
                 )}
               </div>
-              {(usaLink || cartao || botao) && !link && (
+              {(usaLink || cartao || botaoUsaLink) && !link && (
                 <div className="tip warn small">
                   {cartao
                     ? 'O cartão clicável abre o link de autocontratação'
-                    : botao
+                    : botaoUsaLink
                       ? 'O botão abre o link de autocontratação'
                       : 'A mensagem usa {link}'}
                   , mas o link ainda não foi cadastrado. Peça ao administrador para cadastrar em Configurações.
@@ -313,38 +353,27 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
               )}
               {!sms && (
                 <>
-              <div className="formato">
-                <span>Formato da mensagem</span>
-                <div className="tabs">
-                  <button className={!cartao && !botao ? 'active' : ''} onClick={() => set('format', 'imagem')}>
-                    🖼️ Imagem + texto
-                  </button>
-                  <button className={cartao ? 'active' : ''} onClick={() => set('format', 'cartao')}>
-                    🔗 Cartão clicável
-                  </button>
-                  {wa.provider === 'baileys' && (
-                    <button className={botao ? 'active' : ''} onClick={() => set('format', 'botao')}>
-                      🔘 Botão <small className="tag-exp">experimental</small>
-                    </button>
-                  )}
-                </div>
-              </div>
               {botao && (
                 <>
                   <label>
-                    Texto do botão (até 20 letras)
+                    Rodapé (opcional)
                     <input
-                      value={form.buttonText ?? ''}
-                      maxLength={20}
-                      onChange={(e) => set('buttonText', e.target.value)}
-                      placeholder="Simular agora"
+                      value={form.footer ?? ''}
+                      maxLength={TITULO_MAX}
+                      onChange={(e) => set('footer', e.target.value)}
+                      placeholder="FW Cred • Atendimento das 8h às 18h"
                     />
                   </label>
+                  <EditorBotoes
+                    botoes={botoes}
+                    link={link}
+                    palavrasSaida={s?.optOutKeywords ?? []}
+                    onChange={(b) => set('buttons', b)}
+                  />
                   <div className="tip warn small">
-                    ⚠ <b>Experimental.</b> Pelo QR Code o WhatsApp não libera botões oficialmente: o sistema monta a
-                    mensagem como o WhatsApp de empresas monta. Pode não aparecer em alguns aparelhos (ex.: WhatsApp Web),
-                    pode parar de funcionar a qualquer atualização do WhatsApp e <b>aumenta o risco de bloqueio</b> do
-                    número. Use <b>Enviar teste</b> no seu celular antes de disparar.
+                    ⚠ <b>Experimental.</b> Pelo QR Code o WhatsApp não libera botões oficialmente. Eles podem não aparecer em
+                    alguns aparelhos (ex.: WhatsApp Web), podem parar de funcionar numa atualização do WhatsApp e{' '}
+                    <b>aumentam o risco de bloqueio</b> do número. Use <b>Enviar teste</b> no seu celular antes de disparar.
                   </div>
                 </>
               )}
@@ -405,7 +434,7 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
                   <button className="dz-empty" onClick={escolher}>
                     <span className="dz-ico">🖼️</span>
                     <span>
-                      <b>{cartao ? 'Imagem do cartão' : botao ? 'Imagem acima do botão (opcional)' : 'Anexar imagem'}</b>
+                      <b>{cartao ? 'Imagem do cartão' : botao ? 'Imagem no topo da mensagem (opcional)' : 'Anexar imagem'}</b>
                       <small>
                         {cartao || botao ? 'JPG, PNG ou WEBP' : 'ou vídeo, áudio, PDF'} • clique, arraste o arquivo para cá ou cole com
                         Ctrl+V
@@ -439,9 +468,12 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
                 ) : botao ? (
                   <div className={`bubble com-botao ${media?.preview ? 'com-imagem' : ''}`}>
                     {media?.preview && <img className="bubble-img" src={media.preview} alt="" />}
-                    {pv ? <ComLink texto={pv} link={link} /> : <span className="muted">Texto acima do botão…</span>}
+                    {form.title?.trim() && <b className="wa-titulo">{preview(form.title, link)}</b>}
+                    {pv ? <ComLink texto={pv} link={link} /> : <span className="muted">Sua mensagem aparece aqui…</span>}
+                    {s?.appendOptOut && s.optOutText && pv && <em>{`\n\n${s.optOutText}`}</em>}
+                    {form.footer?.trim() && <span className="wa-rodape">{preview(form.footer, link)}</span>}
                     <small>12:00 ✓✓</small>
-                    <div className="wa-botao">↗ {form.buttonText || 'Simular agora'}</div>
+                    <PreviaBotoes botoes={botoes} />
                   </div>
                 ) : cartao ? (
                   <div className="bubble com-cartao">
@@ -475,7 +507,7 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
                   {s?.sms.stripAccents ? ' Os acentos são retirados no envio.' : ''}
                 </p>
               ) : botao ? (
-                <p className="muted small center">Tocar no botão abre o link de autocontratação.</p>
+                <p className="muted small center">Confira como ficou no celular com o Enviar teste antes de disparar.</p>
               ) : cartao ? (
                 <p className="muted small center">No WhatsApp, tocar em qualquer parte do cartão abre o link.</p>
               ) : (
@@ -513,6 +545,12 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
                   <input type="number" min={0} value={form.batchPause} onChange={(e) => set('batchPause', +e.target.value)} />
                 </label>
               </div>
+              {!sms && wa.provider === 'cloud' && (
+                <p className="muted small">
+                  Na API oficial, os botões fazem parte do modelo aprovado pela Meta: crie o modelo com os botões no painel dela
+                  e informe o nome abaixo.
+                </p>
+              )}
               {!sms && wa.provider === 'cloud' && (
                 <div className="form-row">
                   <label>
@@ -566,7 +604,7 @@ export default function Campanhas({ wa }: { wa: WaOverview }) {
                     {c.createdBy ? ` por ${c.createdBy}` : ''} {c.tag ? `• etiqueta "${c.tag}"` : '• todos os contatos'}
                     {c.channel === 'sms' ? ' • ✉️ SMS' : ''}
                     {c.format === 'cartao' ? ' • 🔗 cartão clicável' : ''}
-                    {c.format === 'botao' ? ` • 🔘 botão "${c.buttonText ?? 'Simular agora'}"` : ''}
+                    {c.format === 'botao' ? ` • 🔘 ${(c.buttons ?? []).map((b) => `"${b.text}"`).join(', ')}` : ''}
                     {c.mediaName ? ` • 📎 ${c.mediaName}` : ''}
                   </small>
                 </div>

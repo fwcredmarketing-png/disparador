@@ -100,8 +100,8 @@ export class CloudProvider extends EventEmitter implements WaProvider {
 
   async send(phone: string, content: SendContent): Promise<void> {
     if (this.current.state !== 'connected') throw new Error('API oficial não conectada')
-    if (content.button && !content.template?.name)
-      throw new Error('Na API oficial, o botão vem de um modelo (template) aprovado pela Meta com botão de link.')
+    if (content.interactive && !content.template?.name)
+      throw new Error('Na API oficial, os botões vêm de um modelo (template) aprovado pela Meta.')
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let payload: any
 

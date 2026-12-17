@@ -26,6 +26,10 @@ atualização automática pelo GitHub.
     administrador em Configurações), mais spintax `{Olá|Oi|E aí}`;
   - anexo de imagem, vídeo, áudio ou PDF: botão, arrastar o arquivo ou colar com Ctrl+V, com prévia no
     balão do WhatsApp (o texto vai como legenda);
+  - mensagem com botões (experimental, pelo QR Code): título, texto, rodapé, imagem e até 3 botões, cada um para abrir um
+    link, responder na conversa, ligar ou copiar um código. Quem toca num botão "SAIR" é descadastrado. O WhatsApp não
+    libera botões oficialmente fora da API da Meta: teste no celular antes, porque podem não aparecer em todos os aparelhos
+    e aumentam o risco de bloqueio;
   - intervalo aleatório entre envios, lotes com pausa e limite diário;
   - pausar, continuar e cancelar, com log em tempo real e relatório em CSV.
 - **Campanhas do FW Cred**: quando um lote termina a consulta no FW Cred, ele cria aqui uma campanha pronta
@@ -53,7 +57,7 @@ Pré-requisitos: [Node.js 22+](https://nodejs.org) e [Git](https://git-scm.com).
 npm install          # instala as dependências (apenas na primeira vez)
 npm run dev          # abre o sistema em modo desenvolvimento, com hot reload
 npm run typecheck    # verifica erros de TypeScript
-npm test             # testa as regras de descadastro, horário e telefone
+npm test             # testa as regras de descadastro, horário, telefone e botões
 npm run dist         # gera o instalador local em dist/ (sem publicar)
 ```
 
@@ -80,13 +84,14 @@ src/
     utils.ts           telefone, spintax, leitura de CSV
     whatsapp/
       baileys.ts       conexão por QR Code
+      interativa.ts    mensagem com botões e leitura das respostas
       cloud.ts         API oficial da Meta
       manager.ts       troca entre os provedores
   preload/           Ponte segura entre a interface e o Node
   renderer/          Interface React
     src/three/         fundo e gráfico de 7 dias
     src/pages/         Painel, Conexão, Contatos, Campanhas, Configurações
-  shared/types.ts    Tipos compartilhados
+  shared/            Tipos e regras usados pelos dois lados (types.ts, botoes.ts, sms.ts)
 supabase/migrations/ Estrutura do banco (SQL), aplicada uma vez no Supabase
 .github/workflows/   CI e publicação automática
 ```
@@ -94,7 +99,7 @@ supabase/migrations/ Estrutura do banco (SQL), aplicada uma vez no Supabase
 ## Banco de dados (Supabase)
 
 A estrutura está em [supabase/migrations/](supabase/migrations/). Para mudar o banco no futuro,
-crie um novo arquivo com o próximo número (`007_...sql`) e rode no **SQL Editor** do painel.
+crie um novo arquivo com o próximo número (`008_...sql`) e rode no **SQL Editor** do painel.
 
 O Supabase roda na VPS da FW Cred, em uma instalação só do Disparador. O painel é https://banco.disparador.fwcred.com.br
 (usuário e senha ficam com o administrador). Tabelas, colunas, situações e funções são em português; os menus do painel

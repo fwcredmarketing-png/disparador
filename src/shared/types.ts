@@ -87,6 +87,17 @@ export interface CloudTemplate {
 /** Por onde a campanha sai: WhatsApp (números conectados) ou SMS (API externa). */
 export type Channel = 'whatsapp' | 'sms'
 
+/**
+ * Botão da mensagem (formato botao).
+ * link: abre um site (sem value = link de autocontratação da equipe); reply: responde na conversa com o texto
+ * do botão; call: liga para o telefone em value; copy: copia o código em value.
+ */
+export interface MessageButton {
+  type: 'link' | 'reply' | 'call' | 'copy'
+  text: string
+  value?: string
+}
+
 export interface CampaignInput {
   channel?: Channel // padrão: whatsapp
   name: string
@@ -101,12 +112,14 @@ export interface CampaignInput {
   /**
    * imagem: imagem com o texto como legenda.
    * cartao: cartão clicável (imagem + título + descrição) que abre o link de autocontratação.
-   * botao: (experimental) imagem + texto + botão que abre o link de autocontratação.
+   * botao: (experimental) mensagem estruturada: imagem, título, texto, rodapé e até 3 botões.
    */
   format?: CampaignFormat
   cardTitle?: string
   cardDescription?: string
-  buttonText?: string // texto do botão (formato botao)
+  title?: string // título em negrito (formato botao)
+  footer?: string // rodapé (formato botao)
+  buttons?: MessageButton[] // formato botao
 }
 
 export type CampaignFormat = 'imagem' | 'cartao' | 'botao'
@@ -126,7 +139,9 @@ export interface CampaignSummary {
   format: CampaignFormat
   cardTitle?: string
   cardDescription?: string
-  buttonText?: string
+  title?: string
+  footer?: string
+  buttons?: MessageButton[]
   status: CampaignStatus
   createdAt: number
   createdBy?: string

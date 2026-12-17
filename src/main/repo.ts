@@ -10,6 +10,7 @@ import type {
   CloudTemplate,
   Contact,
   Member,
+  MessageButton,
   ResultStatus,
   SharedSettings,
   Stats
@@ -274,6 +275,7 @@ export const media = {
 
 // O banco guarda tudo em português; o código usa os nomes dos tipos compartilhados. A troca acontece só aqui.
 type StatusCampanha = 'rascunho' | 'enviando' | 'pausada' | 'concluida' | 'cancelada'
+type TipoBotao = 'link' | 'resposta' | 'ligar' | 'copiar'
 type StatusEnvio = 'pendente' | 'enviado' | 'falhou' | 'invalido' | 'ignorado'
 
 const CAMPANHA_PT: Record<CampaignStatus, StatusCampanha> = {
@@ -290,10 +292,12 @@ const ENVIO_PT: Record<ResultStatus, StatusEnvio> = {
   invalid: 'invalido',
   skipped: 'ignorado'
 }
+const BOTAO_PT: Record<MessageButton['type'], TipoBotao> = { link: 'link', reply: 'resposta', call: 'ligar', copy: 'copiar' }
 const inverter = <K extends string, V extends string>(m: Record<K, V>) =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k])) as Record<V, K>
 const CAMPANHA_DO_BANCO = inverter(CAMPANHA_PT)
 const ENVIO_DO_BANCO = inverter(ENVIO_PT)
+const BOTAO_DO_BANCO = inverter(BOTAO_PT)
 
 /** Resposta do sinal de vida: pedido vindo de outro computador ou aviso de que a campanha foi assumida. */
 const SINAL: Record<string, '' | 'pause' | 'cancel' | 'lost'> = { pausar: 'pause', cancelar: 'cancel', perdida: 'lost' }
@@ -318,6 +322,10 @@ interface CampanhaRow {
   cartao_descricao: string | null
   botao_texto?: string | null // coluna da migração 005
   canal?: Channel | null // coluna da migração 005
+  // colunas da migração 007
+  titulo?: string | null
+  rodape?: string | null
+  botoes?: { tipo: TipoBotao; texto: string; valor?: string | null }[] | null
   status: StatusCampanha
   observacao: string | null
   executor: string | null
@@ -342,6 +350,13 @@ interface ResumoRow extends CampanhaRow {
 const toTemplate = (t: CampanhaRow['template']): CloudTemplate | undefined =>
   t?.nome ? { name: t.nome, language: t.idioma } : undefined
 
+/** Campanhas criadas até a versão 1.0.15 têm um botão só (botao_texto), que abre o link de autocontratação. */
+const toButtons = (r: Pick<CampanhaRow, 'formato' | 'botoes' | 'botao_texto'>): MessageButton[] | undefined => {
+  if (r.formato !== 'botao') return undefined
+  if (!r.botoes?.length) return [{ type: 'link', text: r.botao_texto || 'Simular agora' }]
+  return r.botoes.map((b) => ({ type: BOTAO_DO_BANCO[b.tipo], text: b.texto, value: b.valor || undefined }))
+}
+
 const toSummary = (r: ResumoRow): CampaignSummary => ({
   id: r.id,
   channel: r.canal ?? 'whatsapp',
@@ -357,7 +372,9 @@ const toSummary = (r: ResumoRow): CampaignSummary => ({
   format: r.formato ?? 'imagem',
   cardTitle: r.cartao_titulo ?? undefined,
   cardDescription: r.cartao_descricao ?? undefined,
-  buttonText: r.botao_texto ?? undefined,
+  title: r.titulo ?? undefined,
+  footer: r.rodape ?? undefined,
+  buttons: toButtons(r),
   status: CAMPANHA_DO_BANCO[r.status],
   createdAt: Date.parse(r.criado_em),
   createdBy: r.criado_por ?? undefined,
@@ -400,14 +417,22 @@ export const campaigns = {
     return toSummary(r)
   },
 
-  async row(id: string): Promise<Omit<CampanhaRow, 'template'> & { template?: CloudTemplate }> {
+  async row(id: string): Promise<Omit<CampanhaRow, 'template' | 'botoes'> & { template?: CloudTemplate; botoes?: MessageButton[] }> {
     const r = await q<CampanhaRow | null>(db().from('campanhas').select('*').eq('id', id).maybeSingle())
     if (!r) throw new Error('Campanha não encontrada')
-    return { ...r, template: toTemplate(r.template) }
+    return { ...r, template: toTemplate(r.template), botoes: toButtons(r) }
   },
 
-  async insert({ template, ...values }: Record<string, unknown> & { template?: CloudTemplate | null }): Promise<string> {
+  async insert({
+    template,
+    botoes,
+    ...values
+  }: Record<string, unknown> & { template?: CloudTemplate | null; botoes?: MessageButton[] }): Promise<string> {
     const modelo = template?.name ? { nome: template.name, idioma: template.language } : null
+    if (botoes) {
+      values.botoes = botoes.map((b) => ({ tipo: BOTAO_PT[b.type], texto: b.text, valor: b.value ?? '' }))
+      values.botao_texto = botoes[0].text // para computadores ainda na versão 1.0.15
+    }
     const r = await q<{ id: string }>(
       db().from('campanhas').insert({ ...values, template: modelo }).select('id').single()
     )

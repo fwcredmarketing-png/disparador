@@ -6,10 +6,12 @@ import type {
   CampaignSummary,
   Channel,
   CloudTemplate,
+  MessageButton,
   ResultStatus
 } from '@shared/types'
 import type { SmsSender } from './sms'
 import { ehCelular, INTERVALO_CELULAR } from '@shared/sms'
+import { abreLinkDaEquipe, conferirBotoes, TEXTO_COM_BOTOES_MAX, TITULO_MAX } from '@shared/botoes'
 import { campaigns as repo, contacts, media, NOTA_FECHADO, stats } from './repo'
 import { getSettings } from './settings'
 import { mediaInfo } from './media'
@@ -48,16 +50,17 @@ interface Molde {
   formato: CampaignFormat
   cartaoTitulo?: string | null
   cartaoDescricao?: string | null
-  botaoTexto?: string | null
+  titulo?: string | null
+  rodape?: string | null
+  botoes?: MessageButton[]
   template?: CloudTemplate | null
 }
 
-/** Texto padrão do botão (o WhatsApp corta textos de botão longos: máximo de 20 letras). */
-const BOTAO_PADRAO = 'Simular agora'
-const BOTAO_MAX = 20
-
-/** Formatos que levam o link de autocontratação. */
-const usaLink = (m: Molde) => m.formato === 'cartao' || m.formato === 'botao' || /\{link\}/i.test(m.mensagem)
+/** A mensagem leva o link de autocontratação? (no cartão, num botão ou escrito com {link}) */
+const usaLink = (m: Molde) =>
+  m.formato === 'cartao' ||
+  (m.formato === 'botao' && !!m.botoes?.some(abreLinkDaEquipe)) ||
+  [m.mensagem, m.titulo, m.rodape].some((t) => /\{link\}/i.test(t ?? ''))
 
 /** Texto do SMS de um contato (SMS não tem negrito/itálico: o aviso de descadastro vai sem formatação). */
 function textoSms(m: Molde, contato: { nome: string; telefone: string }): string {
@@ -75,7 +78,9 @@ function montarConteudo(m: Molde, contato: { nome: string; telefone: string }, m
   const s = getSettings()
   const cartao = m.formato === 'cartao'
   const botao = m.formato === 'botao'
-  let text = renderMessage(m.mensagem || '', { name: contato.nome, phone: contato.telefone }, { link: s.contractLink })
+  const render = (t?: string | null) =>
+    renderMessage(t || '', { name: contato.nome, phone: contato.telefone }, { link: s.contractLink })
+  let text = render(m.mensagem)
   // no cartão, o link precisa estar no texto para o WhatsApp montar o cartão clicável
   if (cartao && !text.includes(s.contractLink)) text = `${text}\n\n${s.contractLink}`.trim()
   if (s.appendOptOut && s.optOutText && text) text += `\n\n_${s.optOutText}_`
@@ -90,7 +95,14 @@ function montarConteudo(m: Molde, contato: { nome: string; telefone: string }, m
           imagePath: mediaPath
         }
       : undefined,
-    button: botao ? { text: m.botaoTexto || BOTAO_PADRAO, url: s.contractLink, imagePath: mediaPath } : undefined,
+    interactive: botao
+      ? {
+          title: render(m.titulo),
+          footer: render(m.rodape),
+          buttons: (m.botoes ?? []).map((b) => (abreLinkDaEquipe(b) ? { ...b, value: s.contractLink } : b)),
+          imagePath: mediaPath
+        }
+      : undefined,
     template: m.template?.name ? { ...m.template, params: [contato.nome.split(/\s+/)[0] || contato.nome] } : undefined
   }
 }
@@ -171,27 +183,36 @@ export class CampaignEngine extends EventEmitter {
       if (anexo && anexo.kind !== 'image') throw new Error('No cartão clicável o anexo precisa ser uma imagem (JPG, PNG ou WEBP).')
       if (!input.cardTitle?.trim()) throw new Error('Escreva o título do cartão')
     }
+    const titulo = input.title?.trim() || null
+    const rodape = input.footer?.trim() || null
+    let botoes: MessageButton[] | undefined
     if (format === 'botao') {
       if (s.provider === 'cloud')
-        throw new Error('Na API oficial, o botão vem de um modelo (template) aprovado pela Meta. Use o campo de template.')
-      if (!s.contractLink)
-        throw new Error('O botão abre o link de autocontratação, que ainda não foi cadastrado (Configurações).')
-      if (anexo && anexo.kind !== 'image') throw new Error('No formato botão o anexo precisa ser uma imagem (JPG, PNG ou WEBP).')
-      if (!input.message?.trim()) throw new Error('No formato botão, escreva o texto que vai acima do botão')
-      if ((input.message ?? '').length > 1000) throw new Error('No formato botão, o texto pode ter no máximo 1000 letras')
-      const t = input.buttonText?.trim() ?? ''
-      if (!t) throw new Error('Escreva o texto do botão')
-      if (t.length > BOTAO_MAX) throw new Error(`O texto do botão pode ter no máximo ${BOTAO_MAX} letras`)
+        throw new Error('Na API oficial, os botões vêm de um modelo (template) aprovado pela Meta. Use o campo de template.')
+      if (anexo && anexo.kind !== 'image') throw new Error('Com botões, o anexo precisa ser uma imagem (JPG, PNG ou WEBP).')
+      if (!input.message?.trim()) throw new Error('Com botões, escreva o texto da mensagem')
+      if (input.message.length > TEXTO_COM_BOTOES_MAX)
+        throw new Error(`Com botões, o texto pode ter no máximo ${TEXTO_COM_BOTOES_MAX} letras`)
+      if ((titulo?.length ?? 0) > TITULO_MAX) throw new Error(`O título pode ter no máximo ${TITULO_MAX} letras`)
+      if ((rodape?.length ?? 0) > TITULO_MAX) throw new Error(`O rodapé pode ter no máximo ${TITULO_MAX} letras`)
+      botoes = conferirBotoes(input.buttons, normalizePhone)
     }
-    return {
+    const molde: Molde = {
       canal: 'whatsapp',
       mensagem: input.message ?? '',
       formato: format,
       cartaoTitulo: format === 'cartao' ? input.cardTitle!.trim().slice(0, 100) : null,
       cartaoDescricao: format === 'cartao' ? (input.cardDescription ?? '').trim().slice(0, 200) : null,
-      botaoTexto: format === 'botao' ? input.buttonText!.trim() : null,
+      titulo: botoes ? titulo : null,
+      rodape: botoes ? rodape : null,
+      botoes,
       template: input.template?.name ? input.template : null
     }
+    if (botoes && usaLink(molde) && !s.contractLink)
+      throw new Error(
+        'A mensagem abre o link de autocontratação, que ainda não foi cadastrado (Configurações). Cadastre ou use outro link no botão.'
+      )
+    return molde
   }
 
   /** Envia a mensagem do formulário para um número de teste (WhatsApp: pelo primeiro número conectado). */
@@ -233,15 +254,15 @@ export class CampaignEngine extends EventEmitter {
         formato: format,
         cartao_titulo: molde.cartaoTitulo,
         cartao_descricao: molde.cartaoDescricao,
-        // colunas da migração 005: só vão quando usadas (o resto funciona mesmo sem a migração)
-        ...(format === 'botao' ? { botao_texto: molde.botaoTexto } : {}),
+        // colunas das migrações 005 e 007: só vão quando usadas (o resto funciona mesmo sem a migração)
+        ...(molde.botoes ? { titulo: molde.titulo, rodape: molde.rodape, botoes: molde.botoes } : {}),
         ...(molde.canal === 'sms' ? { canal: 'sms' } : {})
       })
       .catch((e: Error) => {
         const novo = format === 'botao' || molde.canal === 'sms'
-        if (novo && /botao_texto|canal|formato_check|check constraint|schema cache/i.test(e.message))
+        if (novo && /botoes|titulo|rodape|botao_texto|canal|formato_check|check constraint|schema cache/i.test(e.message))
           throw new Error(
-            `O banco ainda não foi atualizado para ${molde.canal === 'sms' ? 'campanhas de SMS' : 'o formato botão'}. O administrador precisa rodar a migração 005 no Supabase (SQL Editor).`
+            `O banco ainda não foi atualizado para ${molde.canal === 'sms' ? 'campanhas de SMS' : 'mensagens com botões'}. O administrador precisa rodar a migração ${molde.canal === 'sms' ? '005' : '007'} no Supabase (SQL Editor).`
           )
         throw e
       })
@@ -402,7 +423,9 @@ export class CampaignEngine extends EventEmitter {
       formato: camp.formato ?? 'imagem',
       cartaoTitulo: camp.cartao_titulo,
       cartaoDescricao: camp.cartao_descricao,
-      botaoTexto: camp.botao_texto,
+      titulo: camp.titulo,
+      rodape: camp.rodape,
+      botoes: camp.botoes,
       template: camp.template
     }
     let inBatch = 0
